@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Card,
@@ -17,6 +17,7 @@ import {
   Typography,
   message,
 } from "antd";
+import type { FormInstance } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircleOutlined,
@@ -303,6 +304,20 @@ function TimeSlotSection({
       )}
     </Card>
   );
+}
+
+
+/**
+ * <Form> 이 새로 마운트될 때 값을 그 Form 의 initialValues 로 되돌린다.
+ * 폼 인스턴스(Form.useForm)는 페이지가 사는 동안 하나라, key 로 재마운트해도 antd 는 인스턴스에 남아 있던
+ * 이전 항목의 값을 새 initialValues 보다 우선한다 — 다른 프리셋을 열면 앞서 본 프리셋의 값이 보였다.
+ * Form 의 마지막 자식으로 둔다(필드들이 등록된 뒤에 실행되도록).
+ */
+function ResetFormOnMount({ form }: { form: FormInstance }) {
+  useEffect(() => {
+    form.resetFields();
+  }, [form]);
+  return null;
 }
 
 export default function HabitPresetsPage() {
@@ -833,6 +848,7 @@ export default function HabitPresetsPage() {
                 <Input />
               </Form.Item>
             ))}
+          <ResetFormOnMount form={form} />
         </Form>
       </Modal>
     </>

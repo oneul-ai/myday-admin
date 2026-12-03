@@ -60,6 +60,7 @@ const JOB_TYPE_LABELS: Record<string, string> = {
   shift_worker: "교대근무자",
   homemaker: "육아/가사",
   job_seeker: "시험/취업 준비",
+  rest_retired: "휴식/은퇴",
 };
 
 // `null` sentinel = 공통 풀 (job_type IS NULL).

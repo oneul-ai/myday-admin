@@ -20,6 +20,8 @@ export interface RepeatTask {
   until_date: string | null;
   start_date: string;
   position: number;
+  // 유저가 고정한 '반복끼리의 순위'(같은 슬롯 안). null = 고정 안 함.
+  instance_position: number | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;

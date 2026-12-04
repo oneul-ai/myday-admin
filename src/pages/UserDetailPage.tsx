@@ -767,6 +767,12 @@ export default function UserDetailPage() {
             },
             { title: "Position", dataIndex: "position", width: 80 },
             {
+              title: "Pin rank",
+              dataIndex: "instance_position",
+              width: 90,
+              render: (v: number | null | undefined) => v ?? "-",
+            },
+            {
               title: "Title",
               dataIndex: "title",
               render: (v: string, r: RepeatTask) => (

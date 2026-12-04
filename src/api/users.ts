@@ -149,3 +149,21 @@ export async function getUserNotificationSettings(uid: string) {
   );
   return data;
 }
+
+/** 활성 구독이 있어 탈퇴가 막혔을 때 서버가 409 의 detail 로 내려주는 값. */
+export interface WithdrawBlockedDetail {
+  code: "ACTIVE_SUBSCRIPTION";
+  message: string;
+  manage_url: string;
+  store: "app_store" | "google_play";
+}
+
+/**
+ * 유저를 대신 탈퇴시킨다 — 이메일 등으로 본인의 삭제 요청이 확인된 경우에만 쓴다.
+ * 되돌릴 수 없다. 활성 구독이 있으면 409(WithdrawBlockedDetail)이고, force 로 다시 부르면 통과한다
+ * (스토어 구독은 서버가 해지하지 못하므로 유저에게 직접 해지하라고 안내해야 한다).
+ */
+export async function withdrawUser(uid: string, body: { force: boolean }) {
+  const { data } = await client.post<User>(`/users/${uid}/withdraw`, body);
+  return data;
+}

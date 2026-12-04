@@ -21,13 +21,16 @@ import {
 } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import {
   getUser,
   getUserPreferences,
   getUserNotificationSettings,
   updateUser,
+  withdrawUser,
   USER_PLAN_OPTIONS,
   type User,
+  type WithdrawBlockedDetail,
   type UserPreferences,
   type UserNotificationSettings,
 } from "../api/users";
@@ -347,6 +350,10 @@ export default function UserDetailPage() {
   const [includeDeletedTasks, setIncludeDeletedTasks] = useState(false);
   const [scheduleDate, setScheduleDate] = useState<string | undefined>();
   const [fetchTestOpen, setFetchTestOpen] = useState(false);
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawEmail, setWithdrawEmail] = useState("");
+  // 활성 구독 때문에 서버가 막은 경우 — 값이 있으면 다음 시도는 force 로 보낸다
+  const [withdrawBlocked, setWithdrawBlocked] = useState<WithdrawBlockedDetail | null>(null);
   const { data: me } = useMe();
   const isSuperAdmin = me?.role === "super_admin";
 
@@ -413,6 +420,43 @@ export default function UserDetailPage() {
       queryClient.invalidateQueries({ queryKey: ["user", uid] });
       queryClient.invalidateQueries({ queryKey: ["users"] });
       setEditOpen(false);
+    },
+  });
+
+  const closeWithdraw = () => {
+    setWithdrawOpen(false);
+    setWithdrawEmail("");
+    setWithdrawBlocked(null);
+  };
+
+  const withdrawMutation = useMutation({
+    mutationFn: (body: { force: boolean }) => withdrawUser(uid!, body),
+    onSuccess: () => {
+      message.success("탈퇴 처리했습니다");
+      // 자식 데이터가 모두 지워지므로 이 유저의 탭 쿼리도 함께 버린다
+      queryClient.invalidateQueries({ queryKey: ["user", uid] });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      for (const key of [
+        "userTasks",
+        "userDevices",
+        "userCalendars",
+        "userIntegrations",
+        "userSchedules",
+        "userRoutines",
+        "userPreferences",
+        "userNotificationSettings",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key, uid] });
+      }
+      closeWithdraw();
+    },
+    onError: (err) => {
+      const detail = isAxiosError(err) ? err.response?.data?.detail : undefined;
+      if (detail && typeof detail === "object" && detail.code === "ACTIVE_SUBSCRIPTION") {
+        setWithdrawBlocked(detail as WithdrawBlockedDetail);
+        return;
+      }
+      message.error(typeof detail === "string" ? `탈퇴 처리 실패: ${detail}` : "탈퇴 처리에 실패했습니다");
     },
   });
 
@@ -1055,6 +1099,11 @@ export default function UserDetailPage() {
             >
               인증 이관
             </Button>
+            {isSuperAdmin && (
+              <Button danger disabled={!!user.deleted_at} onClick={() => setWithdrawOpen(true)}>
+                탈퇴 처리
+              </Button>
+            )}
             <Button
               type="primary"
               disabled={!!user.deleted_at}
@@ -1128,6 +1177,44 @@ export default function UserDetailPage() {
         items={tabItems.filter((t) => isSuperAdmin || !SUPER_ADMIN_ONLY_TABS.has(t.key))}
         style={{ marginTop: 24 }}
       />
+
+      <Modal
+        title="회원 탈퇴 처리"
+        open={withdrawOpen}
+        onCancel={closeWithdraw}
+        onOk={() => withdrawMutation.mutate({ force: !!withdrawBlocked })}
+        okText={withdrawBlocked ? "구독이 있어도 탈퇴 처리" : "탈퇴 처리"}
+        okButtonProps={{ danger: true, disabled: withdrawEmail.trim() !== user.email }}
+        confirmLoading={withdrawMutation.isPending}
+        cancelText="취소"
+        destroyOnHidden
+      >
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="되돌릴 수 없습니다"
+          description="할 일 · 습관 · 캘린더 연동 · 기기 · 채팅 기록을 지우고 계정 정보를 익명화합니다. 로그인 계정도 삭제됩니다. 결제 기록만 법정 보관 기간 동안 남습니다. 본인의 삭제 요청이 확인된 경우에만 진행하세요."
+        />
+        {withdrawBlocked && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message={`활성 구독이 있습니다 (${withdrawBlocked.store === "google_play" ? "Google Play" : "App Store"})`}
+            description="탈퇴해도 스토어 구독은 해지되지 않아 결제가 계속됩니다. 유저에게 스토어에서 직접 해지하라고 안내한 뒤 진행하세요."
+          />
+        )}
+        <Typography.Paragraph>
+          확인을 위해 이 유저의 이메일 <Typography.Text code>{user.email}</Typography.Text> 을 입력하세요.
+        </Typography.Paragraph>
+        <Input
+          value={withdrawEmail}
+          onChange={(e) => setWithdrawEmail(e.target.value)}
+          placeholder={user.email}
+          autoComplete="off"
+        />
+      </Modal>
 
       <Modal
         title="Edit User"

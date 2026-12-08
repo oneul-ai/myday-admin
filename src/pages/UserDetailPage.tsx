@@ -472,12 +472,12 @@ export default function UserDetailPage() {
     mutationFn: ({ id, kind }: { id: number; kind: LiveActivityTestKind }) =>
       sendLiveActivityTest(id, kind),
     onSuccess: () => {
-      message.success("Live Activity push published");
+      message.success("Live Activity / Live Update push published");
       // 종료 테스트는 서버가 업데이트 토큰을 비우므로 버튼 노출 상태를 갱신한다
       queryClient.invalidateQueries({ queryKey: ["userDevices", uid] });
     },
     onError: () => {
-      message.error("Failed to publish Live Activity test");
+      message.error("Failed to publish Live Activity / Live Update test");
     },
   });
 
@@ -966,10 +966,45 @@ export default function UserDetailPage() {
             {
               // 시작: push-to-start 토큰이 등록된 기기만. 종료: 실행 중인 활동의
               // 업데이트 토큰이 등록된 기기만 (종료 발행 시 서버가 토큰을 비운다).
-              title: "Live Activity",
+              // Android: 토큰이 따로 없다 — FCM 토큰으로 Live Update 데이터 푸시를 보낸다.
+              // 서버가 떠 있는 카드를 모르므로 종료 버튼은 항상 보이고, Countdown End 는
+              // 테스트로 띄운 카드만 내린다.
+              title: "Live Activity / Update",
               key: "live_activity",
               width: 320,
               render: (_: unknown, r: Device) => {
+                if (r.platform === "android") {
+                  if (!r.fcm_token) return <Tag>no token</Tag>;
+                  const androidKinds: { kind: LiveActivityTestKind; label: string; end: boolean }[] = [
+                    { kind: "check_in", label: "Check-in", end: false },
+                    { kind: "check_out", label: "Check-out", end: false },
+                    { kind: "task_countdown", label: "Countdown", end: false },
+                    { kind: "check_in_end", label: "Check-in End", end: true },
+                    { kind: "check_out_end", label: "Check-out End", end: true },
+                    { kind: "task_countdown_end", label: "Countdown End", end: true },
+                  ];
+                  return (
+                    <Space size={4} wrap>
+                      {androidKinds.map(({ kind, label, end }) => (
+                        <Popconfirm
+                          key={kind}
+                          title={
+                            kind === "task_countdown_end"
+                              ? "테스트로 띄운 Countdown Live Update 카드의 종료 푸시를 발송할까요? 실제 할 일의 카드는 내려가지 않습니다."
+                              : `${label.replace(" End", "")} Live Update ${end ? "종료" : "시작"} 푸시를 발송할까요?`
+                          }
+                          okText="발송"
+                          cancelText="취소"
+                          onConfirm={() => liveActivityTestMutation.mutate({ id: r.id, kind })}
+                        >
+                          <Button size="small" danger={end} loading={liveActivityTestMutation.isPending}>
+                            {label}
+                          </Button>
+                        </Popconfirm>
+                      ))}
+                    </Space>
+                  );
+                }
                 if (
                   !r.live_activity_start_token &&
                   !r.live_activity_check_in_token &&

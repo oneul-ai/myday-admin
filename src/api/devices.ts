@@ -45,6 +45,7 @@ export async function updateDevice(deviceId: number, body: { status: string }) {
 }
 
 // push-to-start 토큰이 등록된 기기에 Live Activity 시작 푸시를 즉시 발행 (E2E 검증용)
+// Android 기기는 같은 kind 가 FCM 토큰으로 가는 Live Update 데이터 푸시로 나간다 (토큰 조건 없음).
 export async function sendLiveActivityTest(deviceId: number, kind: LiveActivityTestKind) {
   const { data } = await client.post(`/devices/${deviceId}/live-activity-test`, { kind });
   return data;

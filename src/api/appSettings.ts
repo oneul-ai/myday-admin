@@ -222,14 +222,27 @@ export interface PaywallBannerLocalization {
   subtitle: string | null;
 }
 
+/** 배너의 기간별 문구 한 구간 — starts_at(offset 포함 ISO 8601)부터 다음 구간 시작(또는 캠페인 종료)까지 쓰인다.
+ * title/subtitle 을 비우면 배너 기본 문구로 폴백한다. */
+export interface PaywallBannerScheduleItem {
+  starts_at: string;
+  title: string | null;
+  subtitle: string | null;
+  localizations: Record<string, PaywallBannerLocalization>;
+}
+
 /** 마이 탭 배너 — days_before_end 가 null 이면 캠페인 기간 내내, n 이면 마감 n일 전부터 노출.
- * title/subtitle 은 ko 기본값이고 비우면 앱 기본 문구. {percent}·{deadline} 자리표시자를 쓸 수 있다. */
+ * title/subtitle 은 ko 기본값이고 비우면 앱 기본 문구. {percent}·{deadline} 자리표시자를 쓸 수 있다.
+ * schedule 은 기간별 문구(시작 시각 오름차순) — 지금 시각 이전에 시작한 마지막 구간의 문구가 기본 문구를 대신한다.
+ * 구간은 서버가 고른다: 앱에는 /awake 시점의 문구가 title/subtitle 자리에 내려가므로 앱 버전과 무관하게 적용된다.
+ * schedule 을 모르는 옛 서버는 이 키를 내려주지 않고, 보내면 400 으로 거절한다 — 그래서 옵셔널이다. */
 export interface PaywallBanner {
   enabled: boolean;
   days_before_end: number | null;
   title: string | null;
   subtitle: string | null;
   localizations: Record<string, PaywallBannerLocalization>;
+  schedule?: PaywallBannerScheduleItem[];
 }
 
 export interface PaywallCampaignList {

@@ -13,13 +13,14 @@ import {
   Typography,
   message,
 } from "antd";
-import { ArrowLeftOutlined, TranslationOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, DeleteOutlined, PlusOutlined, TranslationOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import dayjs, { type Dayjs } from "dayjs";
 import {
   PAYWALL_BADGE_OPTIONS,
   type PaywallBanner,
+  type PaywallBannerScheduleItem,
   type PaywallCampaign,
   type PaywallHeadline,
   getPaywallCampaigns,
@@ -31,6 +32,11 @@ import { OVERRIDE_LOCALES } from "../../constants/locales";
 // Form 에서는 기간을 DatePicker 값(Dayjs)으로 다루고 저장 시 offset 포함
 // ISO 8601 로 보낸다. offset 은 이 브라우저의 시간대 — 서울에서 쓰면 +09:00 이며
 // 한국·일본 스토어 모두 같은 시간대라 그대로 쓴다. 저장되는 값은 피커 아래에 표시한다.
+type BannerLocalizationsForm = Record<
+  string,
+  { title?: string | null; subtitle?: string | null } | undefined
+>;
+
 type CampaignFormValues = Omit<
   PaywallCampaign,
   "id" | "starts_at" | "ends_at" | "storefronts" | "banner" | "headline"
@@ -45,7 +51,14 @@ type CampaignFormValues = Omit<
     days_before_end: number | null;
     title?: string | null;
     subtitle?: string | null;
-    localizations: Record<string, { title?: string | null; subtitle?: string | null } | undefined>;
+    localizations: BannerLocalizationsForm;
+    /** 기간별 문구 — 시작 일시는 캠페인 기간과 같이 Dayjs 로 다루고 저장 시 offset 포함 ISO 8601 로 보낸다. */
+    schedule: {
+      starts_at: Dayjs | null;
+      title?: string | null;
+      subtitle?: string | null;
+      localizations?: BannerLocalizationsForm;
+    }[];
   };
   headline: {
     text?: string | null;
@@ -64,26 +77,60 @@ function toHeadlinePayload(values: CampaignFormValues["headline"]): PaywallHeadl
   return !text && Object.keys(localizations).length === 0 ? null : { text, localizations };
 }
 
-/** 폼의 배너 값 → 서버 포맷. 켜져 있지 않고 문구도 없으면 null(배너 없음). */
-function toBannerPayload(values: CampaignFormValues["banner"]): PaywallBanner | null {
+/** 폼의 언어별 배너 문구 → 서버 포맷. 제목·부제가 모두 빈 언어는 뺀다. */
+function toBannerLocalizations(values?: BannerLocalizationsForm): PaywallBanner["localizations"] {
   const localizations: PaywallBanner["localizations"] = {};
   for (const { code } of OVERRIDE_LOCALES) {
-    const entry = values.localizations?.[code];
-    if (entry?.title || entry?.subtitle) {
-      localizations[code] = { title: entry.title || null, subtitle: entry.subtitle || null };
-    }
+    const entry = values?.[code];
+    const title = entry?.title?.trim() || null;
+    const subtitle = entry?.subtitle?.trim() || null;
+    if (title || subtitle) localizations[code] = { title, subtitle };
   }
+  return localizations;
+}
+
+/**
+ * 폼의 배너 값 → 서버 포맷. 켜져 있지 않고 문구도 없으면 null(배너 없음).
+ * schedule 은 구간이 있거나 서버가 이미 그 키를 내려준 배너일 때만 싣는다 — schedule 을 모르는
+ * 옛 서버는 모르는 필드를 400 으로 거절하므로, 어드민이 API 보다 먼저 배포돼도 기존 저장이 깨지지 않게.
+ */
+function toBannerPayload(
+  values: CampaignFormValues["banner"],
+  serverKnowsSchedule: boolean,
+): PaywallBanner | null {
+  const localizations = toBannerLocalizations(values.localizations);
+  const schedule: PaywallBannerScheduleItem[] = (values.schedule ?? [])
+    .filter((item) => item?.starts_at)
+    .map((item) => ({
+      starts_at: item.starts_at!.format(),
+      title: item.title?.trim() || null,
+      subtitle: item.subtitle?.trim() || null,
+      localizations: toBannerLocalizations(item.localizations),
+    }));
   const banner: PaywallBanner = {
     enabled: values.enabled,
     days_before_end: values.days_before_end ?? null,
     title: values.title?.trim() || null,
     subtitle: values.subtitle?.trim() || null,
     localizations,
+    ...(schedule.length > 0 || serverKnowsSchedule ? { schedule } : {}),
   };
   const isEmpty =
     !banner.enabled && banner.days_before_end === null && !banner.title && !banner.subtitle
-    && Object.keys(localizations).length === 0;
+    && Object.keys(localizations).length === 0 && schedule.length === 0;
   return isEmpty ? null : banner;
+}
+
+/** 서버의 배너 값 → 폼 초기값. 기간별 문구의 시작 일시를 Dayjs 로 바꾼다. */
+function toBannerFormValues(banner: PaywallBanner | null): CampaignFormValues["banner"] {
+  if (!banner) return { enabled: false, days_before_end: null, localizations: {}, schedule: [] };
+  return {
+    ...banner,
+    schedule: (banner.schedule ?? []).map((item) => ({
+      ...item,
+      starts_at: item.starts_at ? dayjs(item.starts_at) : null,
+    })),
+  };
 }
 
 // 번역 지침 — 이름이 곧 맥락(키)이고, 배너 자리표시자는 그대로 둬야 앱이 채운다.
@@ -144,9 +191,15 @@ function CampaignForm({
 
   // 한국어 문구 → 나머지 언어 AI 번역. 비어 있는 언어 칸만 채운다(손본 번역을 덮지 않게) — 저장은 "저장" 버튼.
   const translateMutation = useMutation({
-    mutationFn: ({ texts }: { section: "headline" | "banner"; texts: Record<string, string> }) =>
-      translateTexts(texts, TRANSLATE_DESCRIPTIONS),
-    onSuccess: ({ translations }, { section }) => {
+    mutationFn: ({
+      texts,
+    }: {
+      section: "headline" | "banner";
+      /** 번역할 문구 묶음의 폼 경로 — ["headline"] · ["banner"] · ["banner", "schedule", n]. */
+      basePath: (string | number)[];
+      texts: Record<string, string>;
+    }) => translateTexts(texts, TRANSLATE_DESCRIPTIONS),
+    onSuccess: ({ translations }, { section, basePath }) => {
       let filled = 0;
       for (const [name, byLocale] of Object.entries(translations)) {
         // 이름은 "headline.text" · "banner.title" · "banner.subtitle" — 폼 경로로 되돌린다.
@@ -155,8 +208,8 @@ function CampaignForm({
           const value = byLocale[code];
           if (!value) continue;
           const path = section === "headline"
-            ? ["headline", "localizations", code]
-            : ["banner", "localizations", code, field];
+            ? [...basePath, "localizations", code]
+            : [...basePath, "localizations", code, field];
           // 경로를 문자열 배열로 조립하므로 Form 의 경로 타입을 건너뛴다(값은 모두 문자열 칸).
           if (!form.getFieldValue(path as never)) {
             form.setFieldValue(path as never, value as never);
@@ -175,19 +228,27 @@ function CampaignForm({
     },
   });
 
-  const translateSection = (section: "headline" | "banner") => {
+  // basePath 를 주면 그 묶음(배너의 기간별 문구 한 구간)을 번역한다 — 번역 지침은 section 것을 그대로 쓴다.
+  const translateSection = (
+    section: "headline" | "banner",
+    basePath: (string | number)[] = [section],
+  ) => {
     const names = section === "headline" ? ["text"] : ["title", "subtitle"];
     const texts: Record<string, string> = {};
     for (const name of names) {
-      const value = (form.getFieldValue([section, name] as never) as string | null | undefined)?.trim();
+      const value = (form.getFieldValue([...basePath, name] as never) as string | null | undefined)?.trim();
       if (value) texts[`${section}.${name}`] = value;
     }
     if (Object.keys(texts).length === 0) {
       message.warning("먼저 한국어 문구를 입력하세요");
       return;
     }
-    translateMutation.mutate({ section, texts });
+    translateMutation.mutate({ section, basePath, texts });
   };
+
+  const isTranslating = (basePath: (string | number)[]) =>
+    translateMutation.isPending
+    && translateMutation.variables?.basePath.join(".") === basePath.join(".");
 
   const upsertMutation = useMutation({
     mutationFn: ({
@@ -221,7 +282,7 @@ function CampaignForm({
         storefronts: values.storefronts?.length ? values.storefronts : null,
         min_app_version: values.min_app_version || null,
         max_app_version: values.max_app_version || null,
-        banner: toBannerPayload(values.banner),
+        banner: toBannerPayload(values.banner, campaign?.banner?.schedule !== undefined),
         headline: toHeadlinePayload(values.headline),
       },
     });
@@ -256,7 +317,7 @@ function CampaignForm({
               storefronts: campaign.storefronts ?? [],
               starts_at: campaign.starts_at ? dayjs(campaign.starts_at) : null,
               ends_at: campaign.ends_at ? dayjs(campaign.ends_at) : null,
-              banner: campaign.banner ?? { enabled: false, days_before_end: null, localizations: {} },
+              banner: toBannerFormValues(campaign.banner),
               headline: campaign.headline ?? { text: null, localizations: {} },
             }
           : {
@@ -264,7 +325,7 @@ function CampaignForm({
               storefronts: [],
               starts_at: null,
               ends_at: null,
-              banner: { enabled: false, days_before_end: null, localizations: {} },
+              banner: toBannerFormValues(null),
               headline: { text: null, localizations: {} },
             }
       }
@@ -408,7 +469,7 @@ function CampaignForm({
         <Input placeholder="지금만 만날 수 있는 특별한 가격이에요" />
       </Form.Item>
       <TranslateButton
-        loading={translateMutation.isPending && translateMutation.variables?.section === "headline"}
+        loading={isTranslating(["headline"])}
         onClick={() => translateSection("headline")}
       />
       {OVERRIDE_LOCALES.map(({ code, label }) => (
@@ -445,7 +506,7 @@ function CampaignForm({
         <Input placeholder="{deadline}까지 구독하면 평생 이 가격으로" />
       </Form.Item>
       <TranslateButton
-        loading={translateMutation.isPending && translateMutation.variables?.section === "banner"}
+        loading={isTranslating(["banner"])}
         onClick={() => translateSection("banner")}
       />
       {OVERRIDE_LOCALES.map(({ code, label }) => (
@@ -458,6 +519,104 @@ function CampaignForm({
           </Form.Item>
         </Card>
       ))}
+
+      <Typography.Title level={5} style={{ marginTop: 24 }}>
+        마이 탭 배너 · 기간별 문구 (옵셔널)
+      </Typography.Title>
+      <Typography.Paragraph type="secondary">
+        날짜에 따라 배너 문구를 바꿀 때 써요. 구간의 시작 일시가 되면 위 기본 문구 대신 그 구간의 문구가 나오고,
+        다음 구간이 시작되거나 캠페인이 끝날 때까지 이어져요. 첫 구간 전에는 기본 문구가 나와요. 구간에서 비워 둔
+        제목·부제는 기본 문구를 그대로 써요. 배너가 보이는 시기(&quot;마감 n일 전부터&quot;)는 바뀌지 않아요.
+        구간은 서버가 고르므로 앱 업데이트 없이 적용되고, 앱을 실행하거나 다시 열 때 바뀐 문구를 받아 가요.
+      </Typography.Paragraph>
+      <Form.List name={["banner", "schedule"]}>
+        {(fields, { add, remove }) => (
+          <>
+            {fields.map((field, index) => (
+              <Card
+                size="small"
+                key={field.key}
+                title={`구간 ${index + 1}`}
+                style={{ marginBottom: 12 }}
+                extra={
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={() => remove(field.name)}
+                  >
+                    삭제
+                  </Button>
+                }
+              >
+                <Form.Item
+                  name={[field.name, "starts_at"]}
+                  label="시작 일시"
+                  dependencies={[["banner", "schedule"], "starts_at", "ends_at"]}
+                  rules={[
+                    { required: true, message: "필수입니다" },
+                    {
+                      validator: (_: unknown, value: Dayjs | null) => {
+                        if (!value) return Promise.resolve();
+                        const items = (form.getFieldValue(["banner", "schedule"]) ?? []) as
+                          CampaignFormValues["banner"]["schedule"];
+                        const previous = items[index - 1]?.starts_at;
+                        if (previous && !previous.isBefore(value)) {
+                          return Promise.reject(new Error("앞 구간의 시작 일시보다 뒤여야 합니다"));
+                        }
+                        const start = form.getFieldValue("starts_at") as Dayjs | null;
+                        const end = form.getFieldValue("ends_at") as Dayjs | null;
+                        if ((start && value.isBefore(start)) || (end && !value.isBefore(end))) {
+                          return Promise.reject(new Error("캠페인 기간 안이어야 합니다"));
+                        }
+                        return Promise.resolve();
+                      },
+                    },
+                  ]}
+                >
+                  <DatePicker showTime format="YYYY-MM-DD HH:mm" />
+                </Form.Item>
+                <Form.Item name={[field.name, "title"]} label="제목 (한국어)">
+                  <Input placeholder="얼리버드 {percent}% 할인, 곧 끝나요" />
+                </Form.Item>
+                <Form.Item name={[field.name, "subtitle"]} label="부제 (한국어)">
+                  <Input placeholder="비우면 기본 부제" />
+                </Form.Item>
+                <TranslateButton
+                  loading={isTranslating(["banner", "schedule", field.name])}
+                  onClick={() => translateSection("banner", ["banner", "schedule", field.name])}
+                />
+                {OVERRIDE_LOCALES.map(({ code, label }) => (
+                  <Space key={code} size="middle" align="start" style={{ display: "flex" }}>
+                    <Form.Item
+                      name={[field.name, "localizations", code, "title"]}
+                      label={`제목 · ${label}`}
+                      style={{ width: 270 }}
+                    >
+                      <Input placeholder="비우면 한국어 문구" />
+                    </Form.Item>
+                    <Form.Item
+                      name={[field.name, "localizations", code, "subtitle"]}
+                      label={`부제 · ${label}`}
+                      style={{ width: 270 }}
+                    >
+                      <Input placeholder="비우면 한국어 문구" />
+                    </Form.Item>
+                  </Space>
+                ))}
+              </Card>
+            ))}
+            <Button
+              icon={<PlusOutlined />}
+              onClick={() => add({ starts_at: null, localizations: {} })}
+              disabled={fields.length >= 20}
+              style={{ marginBottom: 16 }}
+            >
+              구간 추가
+            </Button>
+          </>
+        )}
+      </Form.List>
 
       <Typography.Title level={5} style={{ marginTop: 24 }}>
         앱 버전 조건 (옵셔널)

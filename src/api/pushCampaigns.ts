@@ -34,6 +34,20 @@ export const PUSH_PLATFORM_LABELS: Record<PushPlatform, string> = {
   android: "Android",
 };
 
+// 대상 플랜 — 유저의 발송 시점 플랜(users.plan)이 여기 있어야 받는다. 체험 · 이용 중 ·
+// 해지 예정 · 결제 유예는 모두 plus 다. 셋 전부 = 제한 없음.
+export type PushPlan = "free" | "lite" | "plus";
+export const PUSH_PLANS: PushPlan[] = ["free", "lite", "plus"];
+export const PUSH_PLAN_LABELS: Record<PushPlan, string> = {
+  free: "FREE",
+  lite: "LITE",
+  plus: "PLUS",
+};
+
+// 국가별 문구 변수 {변수이름: {default: 값, KR: 값, …}} — 문구에서 {{변수이름}} 으로 쓴다.
+// 국가는 유저 타임존으로 추정하고(미설정은 KR), 그 국가 값이 없으면 default 를 쓴다.
+export type PushCopyVariables = Record<string, Record<string, string>>;
+
 // 발송 시각 기준. absolute = scheduled_at 에 전원 동시,
 // local = 유저 현지 시각이 scheduled_local_time 이 된 타임존부터 차례로.
 export type ScheduleBasis = "absolute" | "local";
@@ -47,12 +61,14 @@ export interface PushAudiencePreview {
   fallback_locales: PushLocale[];
   // 타임존별 기기 수 (많은 순). "" 는 타임존 미설정 — 현지 시각 판정은 Asia/Seoul.
   by_timezone: Record<string, number>;
+  // 국가별 기기 수 (많은 순, 타임존으로 추정). "" 는 국가 미상 — 변수의 default 값을 받는다.
+  by_country: Record<string, number>;
   // 아래 둘은 플랫폼·버전 필터를 걸기 전(수신 동의만 통과한) 기기 기준 — 필터를 정할 때 참고.
   by_platform: Record<PushPlatform, number>;
   // 플랫폼별 앱 버전 분포 (최신 버전부터). version null 은 버전 미확인 기기.
   app_versions: Record<PushPlatform, { version: string | null; devices: number }[]>;
-  // 플랫폼·버전 필터로 빠지는 기기 수 (이유별).
-  excluded: { platform: number; app_version: number; unknown_app_version: number };
+  // 플랜·플랫폼·버전 필터로 빠지는 기기 수 (이유별).
+  excluded: { plan: number; platform: number; app_version: number; unknown_app_version: number };
 }
 
 export interface PushCampaign {
@@ -61,6 +77,9 @@ export interface PushCampaign {
   localizations: PushLocalizations;
   deeplink: string | null;
   consent_requirements: ConsentRequirement[];
+  // 대상 플랜 (1개 이상).
+  plans: PushPlan[];
+  copy_variables: PushCopyVariables;
   // 대상 플랫폼 (1개 이상).
   platforms: PushPlatform[];
   // 플랫폼별 최소 앱 버전 — 그 버전 이상인 기기만 받는다. 키가 없으면 제한 없음.
@@ -96,6 +115,8 @@ export interface PushCampaignInput {
   localizations?: PushLocalizations;
   deeplink?: string | null;
   consent_requirements?: ConsentRequirement[];
+  plans?: PushPlan[];
+  copy_variables?: PushCopyVariables;
   platforms?: PushPlatform[];
   min_app_versions?: Partial<Record<PushPlatform, string | null>>;
   include_unknown_app_version?: boolean;
@@ -158,9 +179,10 @@ export async function sendPushCampaign(id: number) {
 
 // 특정 유저의 활성 기기로 테스트 발송 (수신 동의 무시, 캠페인 상태는 안 바뀐다).
 // locale 을 주면 그 언어 문구로 고정, 없으면 기기 언어 자동 판정.
+// country(ISO alpha-2)를 주면 그 국가의 변수 값으로 고정, 없으면 유저 타임존으로 판정.
 export async function sendPushCampaignTest(
   id: number,
-  body: { uid: string; locale?: PushLocale },
+  body: { uid: string; locale?: PushLocale; country?: string },
 ) {
   const { data } = await client.post<{ ok: boolean; devices: number }>(
     `/push-campaigns/${id}/test`,

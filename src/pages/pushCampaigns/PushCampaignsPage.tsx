@@ -8,9 +8,12 @@ import dayjs from "dayjs";
 import {
   deletePushCampaign,
   getPushCampaigns,
+  PUSH_PLANS,
+  PUSH_PLAN_LABELS,
   PUSH_PLATFORM_LABELS,
   type ConsentRequirement,
   type PushCampaign,
+  type PushPlan,
   type PushCampaignStatus,
 } from "../../api/pushCampaigns";
 import ScheduleText from "./ScheduleText";
@@ -69,6 +72,21 @@ export default function PushCampaignsPage() {
             </Space>
           ) : (
             <Tag color="orange">전체 유저</Tag>
+          ),
+      },
+      {
+        title: "플랜",
+        dataIndex: "plans",
+        width: 120,
+        render: (v: PushPlan[] | undefined) =>
+          !v || v.length === PUSH_PLANS.length ? (
+            <Typography.Text type="secondary">전체</Typography.Text>
+          ) : (
+            <Space size={[0, 4]} wrap>
+              {v.map((p) => (
+                <Tag key={p}>{PUSH_PLAN_LABELS[p] ?? p}</Tag>
+              ))}
+            </Space>
           ),
       },
       {

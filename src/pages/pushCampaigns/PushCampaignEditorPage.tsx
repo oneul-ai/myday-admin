@@ -104,6 +104,7 @@ interface FormValues {
   deeplink?: string;
   consent_requirements: ConsentRequirement[];
   plans: PushPlan[];
+  countries: string[];
   copy_variables: VariableRow[];
   platforms: PushPlatform[];
   min_app_versions: Partial<Record<PushPlatform, string>>;
@@ -146,6 +147,7 @@ function toInput(values: FormValues): PushCampaignInput {
     deeplink: values.deeplink?.trim() || null,
     consent_requirements: values.consent_requirements ?? [],
     plans: values.plans,
+    countries: [...new Set((values.countries ?? []).map((c) => c.trim().toUpperCase()).filter(Boolean))],
     copy_variables: fromVariableRows(values.copy_variables),
     platforms: values.platforms,
     // 대상에서 뺀 플랫폼과 비워 둔 입력은 보내지 않는다 (= 버전 제한 없음).
@@ -208,6 +210,9 @@ export default function PushCampaignEditorPage() {
       body.plans?.length !== PUSH_PLANS.length || Object.keys(body.copy_variables ?? {}).length > 0;
     if (usesAudienceFields && (saved.plans === undefined || saved.copy_variables === undefined)) {
       throw new Error("API 가 대상 플랜 · 문구 변수를 아직 지원하지 않아 저장되지 않았습니다. API 배포를 확인하세요.");
+    }
+    if ((body.countries?.length ?? 0) > 0 && saved.countries === undefined) {
+      throw new Error("API 가 대상 국가를 아직 지원하지 않아 저장되지 않았습니다. API 배포를 확인하세요.");
     }
     return saved;
   };
@@ -379,6 +384,7 @@ export default function PushCampaignEditorPage() {
           deeplink: campaign?.deeplink ?? "",
           consent_requirements: campaign?.consent_requirements ?? ["marketing_agreed"],
           plans: campaign?.plans ?? PUSH_PLANS,
+          countries: campaign?.countries ?? [],
           copy_variables: toVariableRows(campaign?.copy_variables),
           platforms: campaign?.platforms ?? PUSH_PLATFORMS,
           min_app_versions: campaign?.min_app_versions ?? {},
@@ -607,6 +613,31 @@ export default function PushCampaignEditorPage() {
           )}
         </Card>
 
+        <Card title="대상 국가" style={{ marginBottom: 16 }}>
+          <Form.Item
+            name="countries"
+            rules={[
+              {
+                validator: (_, value?: string[]) =>
+                  (value ?? []).every((c) => /^\s*[A-Za-z]{2}\s*$/.test(c))
+                    ? Promise.resolve()
+                    : Promise.reject(new Error("KR 처럼 2자 국가 코드로 입력하세요.")),
+              },
+            ]}
+            extra="비우면 국가 제한이 없습니다. 국가는 스토어 국가가 아니라 유저의 타임존으로 추정하며(타임존을 모르는 유저는 한국), 국가를 지정하면 국가를 알 수 없는 기기는 제외됩니다. 특정 스토어에만 있는 가격 · 이벤트를 알릴 때 씁니다."
+            style={{ marginBottom: 0 }}
+          >
+            <Select
+              mode="tags"
+              tokenSeparators={[",", " "]}
+              placeholder="제한 없음 (예: KR, JP, US)"
+              open={false}
+              suffixIcon={null}
+              style={{ maxWidth: 480 }}
+            />
+          </Form.Item>
+        </Card>
+
         <Card title="앱 플랫폼 · 버전" style={{ marginBottom: 16 }}>
           <Form.Item
             name="platforms"
@@ -695,14 +726,15 @@ export default function PushCampaignEditorPage() {
             </Col>
           </Row>
           {(preview.excluded.plan ?? 0) +
+            (preview.excluded.country ?? 0) +
             preview.excluded.platform +
             preview.excluded.app_version +
             preview.excluded.unknown_app_version >
             0 && (
             <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-              플랜·플랫폼·버전 조건으로 제외: 대상 외 플랜 {preview.excluded.plan ?? 0}대 · 대상 외 플랫폼{" "}
-              {preview.excluded.platform}대 · 최소 버전 미만 {preview.excluded.app_version}대 · 버전 미확인{" "}
-              {preview.excluded.unknown_app_version}대
+              플랜·국가·플랫폼·버전 조건으로 제외: 대상 외 플랜 {preview.excluded.plan ?? 0}대 · 대상 외 국가{" "}
+              {preview.excluded.country ?? 0}대 · 대상 외 플랫폼 {preview.excluded.platform}대 · 최소 버전
+              미만 {preview.excluded.app_version}대 · 버전 미확인 {preview.excluded.unknown_app_version}대
             </Typography.Paragraph>
           )}
           <Descriptions column={1} size="small" style={{ marginTop: 16 }}>
@@ -736,15 +768,24 @@ export default function PushCampaignEditorPage() {
               </Space>
             </Descriptions.Item>
             {preview.by_country && (
-              <Descriptions.Item label="국가별 기기 (타임존 추정)">
+              <Descriptions.Item label="국가별 기기 (타임존 추정, 국가 필터 전)">
                 <Space size={[0, 4]} wrap>
                   {Object.entries(preview.by_country)
                     .slice(0, 12)
-                    .map(([country, count]) => (
-                      <Tag key={country || "unknown"} color={country ? undefined : "orange"}>
-                        {country || "미상"} {count}
-                      </Tag>
-                    ))}
+                    .map(([country, count]) => {
+                      // 대상 국가가 정해져 있으면 목록 밖 국가(미상 포함)는 빠진다 — 취소선으로 보인다.
+                      const limited = (campaign?.countries?.length ?? 0) > 0;
+                      const out = limited && !campaign!.countries.includes(country);
+                      return (
+                        <Tag
+                          key={country || "unknown"}
+                          color={out ? "default" : country ? undefined : "orange"}
+                          style={out ? { textDecoration: "line-through", opacity: 0.6 } : undefined}
+                        >
+                          {country || "미상"} {count}
+                        </Tag>
+                      );
+                    })}
                   {Object.keys(preview.by_country).length > 12 && (
                     <Typography.Text type="secondary">
                       외 {Object.keys(preview.by_country).length - 12}개국
@@ -844,7 +885,7 @@ export default function PushCampaignEditorPage() {
           </Button>
         </Form>
         <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-          해당 유저의 활성 기기 전부에 지금 발송합니다 (수신 동의 · 플랜 무시). 언어를 고르면 그 언어
+          해당 유저의 활성 기기 전부에 지금 발송합니다 (수신 동의 · 플랜 · 국가 무시). 언어를 고르면 그 언어
           문구로, 국가(KR · JP · US 등)를 적으면 그 국가의 변수 값으로 고정됩니다.
         </Typography.Paragraph>
       </Card>

@@ -75,19 +75,25 @@ export default function PushCampaignsPage() {
           ),
       },
       {
-        title: "플랜",
-        dataIndex: "plans",
-        width: 120,
-        render: (v: PushPlan[] | undefined) =>
-          !v || v.length === PUSH_PLANS.length ? (
-            <Typography.Text type="secondary">전체</Typography.Text>
-          ) : (
+        title: "플랜 · 국가",
+        key: "plans",
+        width: 150,
+        render: (_: unknown, row: PushCampaign) => {
+          const plans: PushPlan[] | undefined = row.plans;
+          const allPlans = !plans || plans.length === PUSH_PLANS.length;
+          const countries = row.countries ?? [];
+          if (allPlans && !countries.length) return <Typography.Text type="secondary">전체</Typography.Text>;
+          return (
             <Space size={[0, 4]} wrap>
-              {v.map((p) => (
-                <Tag key={p}>{PUSH_PLAN_LABELS[p] ?? p}</Tag>
+              {!allPlans && plans.map((p) => <Tag key={p}>{PUSH_PLAN_LABELS[p] ?? p}</Tag>)}
+              {countries.map((c) => (
+                <Tag key={c} color="geekblue">
+                  {c}
+                </Tag>
               ))}
             </Space>
-          ),
+          );
+        },
       },
       {
         title: "플랫폼 · 최소 버전",

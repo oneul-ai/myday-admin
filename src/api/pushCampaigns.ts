@@ -61,14 +61,21 @@ export interface PushAudiencePreview {
   fallback_locales: PushLocale[];
   // 타임존별 기기 수 (많은 순). "" 는 타임존 미설정 — 현지 시각 판정은 Asia/Seoul.
   by_timezone: Record<string, number>;
-  // 국가별 기기 수 (많은 순, 타임존으로 추정). "" 는 국가 미상 — 변수의 default 값을 받는다.
+  // 국가별 기기 수 (많은 순, 타임존으로 추정) — 국가 필터를 걸기 전(다른 조건은 통과한) 분포.
+  // "" 는 국가 미상 — 변수의 default 값을 받고, 대상 국가가 정해져 있으면 제외된다.
   by_country: Record<string, number>;
   // 아래 둘은 플랫폼·버전 필터를 걸기 전(수신 동의만 통과한) 기기 기준 — 필터를 정할 때 참고.
   by_platform: Record<PushPlatform, number>;
   // 플랫폼별 앱 버전 분포 (최신 버전부터). version null 은 버전 미확인 기기.
   app_versions: Record<PushPlatform, { version: string | null; devices: number }[]>;
   // 플랜·플랫폼·버전 필터로 빠지는 기기 수 (이유별).
-  excluded: { plan: number; platform: number; app_version: number; unknown_app_version: number };
+  excluded: {
+    plan: number;
+    platform: number;
+    app_version: number;
+    unknown_app_version: number;
+    country: number;
+  };
 }
 
 export interface PushCampaign {
@@ -79,6 +86,8 @@ export interface PushCampaign {
   consent_requirements: ConsentRequirement[];
   // 대상 플랜 (1개 이상).
   plans: PushPlan[];
+  // 대상 국가 (ISO alpha-2, 타임존으로 추정). 빈 배열 = 제한 없음. 있으면 국가 미상 기기는 제외.
+  countries: string[];
   copy_variables: PushCopyVariables;
   // 대상 플랫폼 (1개 이상).
   platforms: PushPlatform[];
@@ -116,6 +125,7 @@ export interface PushCampaignInput {
   deeplink?: string | null;
   consent_requirements?: ConsentRequirement[];
   plans?: PushPlan[];
+  countries?: string[];
   copy_variables?: PushCopyVariables;
   platforms?: PushPlatform[];
   min_app_versions?: Partial<Record<PushPlatform, string | null>>;

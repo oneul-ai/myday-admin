@@ -17,7 +17,7 @@ export default function RewardStatsTab() {
     ["리워드 지갑 수", data?.wallets],
     ["보유 이슬 합계", data?.dew_balance_total],
     ["보유 별 합계", data?.star_balance_total],
-    ["회고 평가 대기", data?.reviews.pending],
+    ["회고 평가 완료", data?.reviews.done],
     ["회고 평가 실패", data?.reviews.failed],
   ];
 

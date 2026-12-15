@@ -70,7 +70,8 @@ export interface RewardEntry {
   created_at: string;
 }
 
-export type RewardReviewStatus = "pending" | "done" | "failed";
+/** done = 점수대로 지급, failed = 평가하지 못해 기본 별만 지급. */
+export type RewardReviewStatus = "done" | "failed";
 
 export interface RewardReview {
   id: number;
@@ -128,8 +129,4 @@ export async function getRewardReviews(params: {
 }) {
   const { data } = await client.get<CursorPage<RewardReview>>("/rewards/reviews", { params });
   return data;
-}
-
-export async function retryRewardReview(id: number) {
-  await client.post(`/rewards/reviews/${id}/retry`);
 }

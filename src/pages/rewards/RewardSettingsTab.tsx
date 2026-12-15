@@ -54,7 +54,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { key: "check_in_star", label: "체크인", unit: "별" },
       { key: "check_out_star", label: "체크아웃 기본", unit: "별" },
       { key: "check_out_quality_stars", label: "회고 평가 추가 (낮음 · 보통 · 높음)", unit: "별" },
-      { key: "check_out_review_max_attempts", label: "회고 평가 최대 시도", unit: "회" },
+      { key: "check_out_review_max_attempts", label: "체크아웃당 회고 평가 횟수", unit: "회", help: "회고를 고쳐 다시 평가하는 것도 셉니다." },
       { key: "calendar_connect_star", label: "캘린더 최초 연동", unit: "별" },
       { key: "star_plus_multiplier", label: "별 PLUS 배율", unit: "배" },
       { key: "onboarding_star", label: "온보딩", unit: "별" },

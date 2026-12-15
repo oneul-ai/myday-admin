@@ -21,6 +21,7 @@ import {
   SwapOutlined,
   CreditCardOutlined,
   PercentageOutlined,
+  StarOutlined,
 } from "@ant-design/icons";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
@@ -77,6 +78,7 @@ const superAdminMenuItems = [
   { key: "/google-play", icon: <CreditCardOutlined />, label: "Google Play 구독" },
   { key: "/email-campaigns", icon: <MailOutlined />, label: "이메일 캠페인" },
   { key: "/push-campaigns", icon: <BellOutlined />, label: "푸시 캠페인" },
+  { key: "/rewards", icon: <StarOutlined />, label: "리워드" },
   { key: "/admins", icon: <SafetyOutlined />, label: "Admins" },
 ];
 

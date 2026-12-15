@@ -38,6 +38,7 @@ import EmailCampaignsPage from "./pages/emailCampaigns/EmailCampaignsPage";
 import EmailCampaignEditorPage from "./pages/emailCampaigns/EmailCampaignEditorPage";
 import PushCampaignsPage from "./pages/pushCampaigns/PushCampaignsPage";
 import PushCampaignEditorPage from "./pages/pushCampaigns/PushCampaignEditorPage";
+import RewardsPage from "./pages/rewards/RewardsPage";
 import I18nKeysPage from "./pages/i18n/KeysPage";
 import I18nPublishPage from "./pages/i18n/PublishPage";
 
@@ -180,6 +181,14 @@ export default function App() {
                     element={
                       <SuperAdminRoute>
                         <PushCampaignEditorPage />
+                      </SuperAdminRoute>
+                    }
+                  />
+                  <Route
+                    path="/rewards"
+                    element={
+                      <SuperAdminRoute>
+                        <RewardsPage />
                       </SuperAdminRoute>
                     }
                   />

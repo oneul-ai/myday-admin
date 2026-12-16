@@ -30,6 +30,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { key: "capa_free", label: "보유 한도(Capa) — FREE · LITE", unit: "이슬", help: "가득 차면 별로 바꾸기 전까지 적립이 멈춥니다." },
       { key: "capa_plus", label: "보유 한도(Capa) — PLUS", unit: "이슬", help: "가득 차면 광고 없이 별로 자동 전환됩니다." },
       { key: "dew_recover_minutes", label: "못 받은 이슬 되찾기", unit: "분", help: "가득 차서 못 받은 이슬은 이 시간 안에 전환하면 이어서 적립됩니다." },
+      { key: "task_create_dew", label: "할 일 생성", unit: "이슬", help: "직접 만든 할 일에 줍니다. PLUS 는 연동으로 자동 생성된 오늘 할 일에도 줍니다." },
       { key: "task_complete_dew", label: "할 일 완료", unit: "이슬" },
       { key: "bonus_on_time_dew", label: "제시간 보너스", unit: "이슬" },
       { key: "bonus_on_time_grace_minutes", label: "제시간 유예", unit: "분", help: "종료 시각 뒤 이 시간까지 완료하면 인정합니다." },

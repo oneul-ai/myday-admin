@@ -1,14 +1,14 @@
-import { useState } from "react";
-import { Alert, Button, Card, Descriptions, Empty, Input, Radio, Space, Table, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Empty, Input, Space, Table, Typography } from "antd";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import {
+  getRewardDays,
   getRewardEntries,
   getRewardUser,
-  type RewardCurrency,
+  type RewardDay,
   type RewardEntry,
 } from "../../api/rewards";
-import { currencyLabel, errorText, formatTime, reasonLabel } from "./shared";
+import { DIMENSIONS, errorText, formatTime, reasonLabel } from "./shared";
 
 export default function RewardUserTab() {
   const [params, setParams] = useSearchParams();
@@ -34,16 +34,15 @@ export default function RewardUserTab() {
 }
 
 function UserReward({ uid }: { uid: string }) {
-  const [currency, setCurrency] = useState<RewardCurrency | "all">("all");
   const user = useQuery({ queryKey: ["reward-user", uid], queryFn: () => getRewardUser(uid) });
+  const days = useQuery({
+    queryKey: ["reward-days", uid],
+    queryFn: () => getRewardDays(uid),
+    enabled: !!user.data,
+  });
   const entries = useInfiniteQuery({
-    queryKey: ["reward-entries", uid, currency],
-    queryFn: ({ pageParam }) =>
-      getRewardEntries(uid, {
-        cursor: pageParam,
-        limit: 50,
-        currency: currency === "all" ? undefined : currency,
-      }),
+    queryKey: ["reward-entries", uid],
+    queryFn: ({ pageParam }) => getRewardEntries(uid, { cursor: pageParam, limit: 50 }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
     enabled: !!user.data,
@@ -56,25 +55,19 @@ function UserReward({ uid }: { uid: string }) {
   const wallet = user.data?.wallet;
   return (
     <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
-      {user.data && !user.data.ledger.matches && (
+      {user.data && !user.data.ledger_matches && (
         <Alert
           type="error"
           showIcon
           title="지갑 잔액이 원장 합계와 다릅니다"
-          description={`원장 합계: 이슬 ${user.data.ledger.dew_sum}, 별 ${user.data.ledger.star_sum}`}
+          description={`원장 합계: 별 ${user.data.ledger_star}`}
         />
       )}
       <Card title="지갑" loading={user.isLoading} extra={<Link to={`/users/${encodeURIComponent(uid)}`}>유저 상세</Link>}>
         {wallet ? (
           <Descriptions column={{ xs: 1, md: 3 }}>
-            <Descriptions.Item label="이슬">
-              {wallet.dew_balance} / {wallet.dew_capa}
-            </Descriptions.Item>
             <Descriptions.Item label="별">{wallet.star_balance}</Descriptions.Item>
             <Descriptions.Item label="플랜">{user.data?.plan.toUpperCase()}</Descriptions.Item>
-            <Descriptions.Item label="오늘 전환한 별">
-              {wallet.converted_today} / {wallet.daily_convert_limit}
-            </Descriptions.Item>
             <Descriptions.Item label="시작 시각">{formatTime(wallet.activated_at)}</Descriptions.Item>
           </Descriptions>
         ) : (
@@ -83,22 +76,44 @@ function UserReward({ uid }: { uid: string }) {
           </Typography.Text>
         )}
       </Card>
-      <Card
-        title="적립 · 전환 내역"
-        extra={
-          <Radio.Group
-            size="small"
-            optionType="button"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value)}
-            options={[
-              { value: "all", label: "전체" },
-              { value: "dew", label: "이슬" },
-              { value: "star", label: "별" },
-            ]}
-          />
-        }
-      >
+      <Card title="하루 기록 (최근 30일)">
+        {days.error && (
+          <Alert type="error" title={errorText(days.error, "하루 기록을 불러오지 못했습니다")} />
+        )}
+        <Table<RewardDay>
+          rowKey="date"
+          size="small"
+          scroll={{ x: "max-content" }}
+          loading={days.isLoading}
+          dataSource={days.data ?? []}
+          pagination={{ pageSize: 10, showSizeChanger: false, hideOnSinglePage: true }}
+          columns={[
+            { title: "날짜", dataIndex: "date" },
+            { title: "게이지", dataIndex: "score", align: "right" },
+            ...DIMENSIONS.map(({ key, label }) => ({
+              title: label,
+              dataIndex: key,
+              align: "right" as const,
+            })),
+            {
+              title: "완료 / 계획",
+              align: "right",
+              render: (_, r) => `${r.done_count} / ${r.planned_count}`,
+            },
+            { title: "미룸", dataIndex: "postponed_count", align: "right" },
+            {
+              title: "정산",
+              dataIndex: "settled_by",
+              render: (v: RewardDay["settled_by"]) =>
+                v === null ? "-" : v === "check_out" ? "체크아웃" : "다음 진입",
+            },
+            { title: "정산 때 게이지", dataIndex: "settled_score", align: "right", render: (v: number | null) => v ?? "-" },
+            { title: "별", dataIndex: "star", align: "right", render: (v: number | null) => v ?? "-" },
+            { title: "정산 시각", dataIndex: "settled_at", render: formatTime },
+          ]}
+        />
+      </Card>
+      <Card title="별 내역">
         {entries.error && (
           <Alert type="error" title={errorText(entries.error, "내역을 불러오지 못했습니다")} />
         )}
@@ -111,20 +126,8 @@ function UserReward({ uid }: { uid: string }) {
           pagination={false}
           columns={[
             { title: "시각", dataIndex: "created_at", render: formatTime },
-            { title: "재화", dataIndex: "currency", render: currencyLabel },
             { title: "사유", dataIndex: "reason", render: reasonLabel },
-            {
-              title: "증감",
-              align: "right",
-              render: (_, r) => (
-                <>
-                  {r.amount > 0 ? `+${r.amount}` : r.amount}
-                  {r.amount !== r.requested_amount && (
-                    <Typography.Text type="secondary"> / {r.requested_amount} (한도)</Typography.Text>
-                  )}
-                </>
-              ),
-            },
+            { title: "별", dataIndex: "amount", align: "right" },
             { title: "잔액", dataIndex: "balance_after", align: "right" },
             { title: "플랜", dataIndex: "plan", render: (v: string) => v.toUpperCase() },
             { title: "귀속일", dataIndex: "ref_date" },

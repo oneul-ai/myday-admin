@@ -1,6 +1,8 @@
 import dayjs from "dayjs";
 
 export const REASON_LABELS: Record<string, string> = {
+  task_create: "할 일 직접 생성",
+  task_import: "연동 할 일 자동 생성",
   task_complete: "할 일 완료",
   bonus_on_time: "제시간 보너스",
   bonus_focus: "집중 보너스",

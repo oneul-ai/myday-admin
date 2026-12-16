@@ -1,9 +1,9 @@
 import client from "./client";
 
-// 리워드(이슬 Dew / 별 Star) 운영 API — 전부 슈퍼 어드민 전용 (myday-api docs/rewards.md).
+// 리워드(별) 운영 API — 전부 슈퍼 어드민 전용 (myday-api docs/rewards.md).
 
 /** 정책값. 키는 서버 app_settings 의 reward. 접두사를 뺀 이름이다. */
-export type RewardSettingValue = number | boolean | string | string[] | number[] | Record<string, number>;
+export type RewardSettingValue = number | string | Record<string, number>;
 export type RewardSettingValues = Record<string, RewardSettingValue>;
 
 export interface RewardSettings {
@@ -13,70 +13,63 @@ export interface RewardSettings {
   defaults: RewardSettingValues;
 }
 
-export type RewardCurrency = "dew" | "star";
+/** 게이지를 올리는 네 차원 — 의도 · 실행 · 몰입 · 조율. */
+export type RewardDimensions = Record<"intent" | "execution" | "focus" | "harmony", number>;
+
+export interface RewardDaily {
+  date: string;
+  active_users: number;
+  avg_score: number;
+  /** 게이지가 "최고"인 유저. */
+  full_users: number;
+  check_out_users: number;
+  missed_users: number;
+  star: number;
+}
 
 export interface RewardStats {
   days: number;
   wallets: number;
-  dew_balance_total: number;
   star_balance_total: number;
-  daily: {
-    date: string;
-    dew_earned: number;
-    /** 전환으로 얻은 별은 빼고 star_converted 에 따로 담긴다. */
-    star_earned: number;
-    star_converted: number;
-    active_users: number;
-  }[];
-  by_reason: { reason: string; currency: RewardCurrency; amount: number; count: number }[];
-  reviews: Record<RewardReviewStatus, number>;
+  daily: RewardDaily[];
+  by_reason: { reason: string; amount: number; count: number }[];
+  /** 게이지 구간(10점 단위, 마지막은 90~100)별 날짜 수와 차원 평균. 없는 구간은 빠진다. */
+  scores: ({ score_from: number; days: number } & RewardDimensions)[];
 }
 
 export interface RewardUser {
-  wallet: {
-    dew_balance: number;
-    star_balance: number;
-    dew_capa: number;
-    /** 오늘(유저 현지) 전환으로 얻은 별과 하루 한도. */
-    converted_today: number;
-    daily_convert_limit: number;
-    activated_at: string;
-  } | null;
+  wallet: { star_balance: number; activated_at: string } | null;
   plan: string;
-  /** 원장 합계와 지갑 잔액의 대조. matches 가 false 면 잔액이 깨진 것이다. */
-  ledger: { dew_sum: number; star_sum: number; matches: boolean };
+  /** 원장 합계. ledger_matches 가 false 면 지갑 잔액이 깨진 것이다. */
+  ledger_star: number;
+  ledger_matches: boolean;
+}
+
+export interface RewardDay extends RewardDimensions {
+  date: string;
+  /** 그날 최고점. 정산한 뒤에도 오를 수 있다. */
+  score: number;
+  planned_count: number;
+  done_count: number;
+  postponed_count: number;
+  settled_at: string | null;
+  settled_by: "check_out" | "missed" | null;
+  settled_score: number | null;
+  star: number | null;
 }
 
 export interface RewardEntry {
   id: number;
-  currency: RewardCurrency;
-  /** 실제 증감. Capa · 한도로 못 받은 적립은 0. */
+  /** 0 이면 지급 없이 키만 소모한 행(지갑을 만들 때 이미 캘린더를 연동한 유저). */
   amount: number;
-  requested_amount: number;
   balance_after: number;
   reason: string;
   idempotency_key: string;
   plan: string;
   ref_date: string;
-  task_id: number | null;
   expires_at: string | null;
   acknowledged_at: string | null;
   created_at: string;
-}
-
-/** done = 점수대로 지급, failed = 평가하지 못해 기본 별만 지급. */
-export type RewardReviewStatus = "done" | "failed";
-
-export interface RewardReview {
-  id: number;
-  user_uid: string;
-  flow_id: number;
-  status: RewardReviewStatus;
-  score: number | null;
-  bonus_star: number | null;
-  attempts: number;
-  created_at: string;
-  reviewed_at: string | null;
 }
 
 export interface CursorPage<T> {
@@ -105,22 +98,17 @@ export async function getRewardUser(uid: string) {
   return data;
 }
 
-export async function getRewardEntries(
-  uid: string,
-  params: { cursor?: number; limit?: number; currency?: RewardCurrency },
-) {
+export async function getRewardDays(uid: string) {
+  const { data } = await client.get<{ items: RewardDay[] }>(
+    `/rewards/users/${encodeURIComponent(uid)}/days`,
+  );
+  return data.items;
+}
+
+export async function getRewardEntries(uid: string, params: { cursor?: number; limit?: number }) {
   const { data } = await client.get<CursorPage<RewardEntry>>(
     `/rewards/users/${encodeURIComponent(uid)}/entries`,
     { params },
   );
-  return data;
-}
-
-export async function getRewardReviews(params: {
-  status: RewardReviewStatus;
-  cursor?: number;
-  limit?: number;
-}) {
-  const { data } = await client.get<CursorPage<RewardReview>>("/rewards/reviews", { params });
   return data;
 }

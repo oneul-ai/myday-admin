@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Card, Input, InputNumber, Modal, Select, Space, Spin, Switch, Tag, Typography, message } from "antd";
+import { Alert, Button, Card, Input, InputNumber, Modal, Space, Spin, Tag, Typography, message } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getApiEnv } from "../../api/apiEnv";
 import {
@@ -21,53 +21,44 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   {
     title: "적용 대상",
     fields: [
-      { key: "min_app_version", label: "최소 앱 버전", help: "이 버전 이상의 앱이 접속해야 지갑이 생기고 적립이 시작됩니다." },
+      { key: "min_app_version", label: "최소 앱 버전", help: "이 버전 이상의 앱이 접속해야 지갑이 생기고 기록이 시작됩니다." },
     ],
   },
   {
-    title: "이슬 (Dew)",
+    title: "하루 게이지로 받는 별",
     fields: [
-      { key: "capa_free", label: "보유 한도(Capa) — FREE · LITE", unit: "이슬", help: "가득 차면 별로 바꾸기 전까지 적립이 멈춥니다." },
-      { key: "capa_plus", label: "보유 한도(Capa) — PLUS", unit: "이슬", help: "가득 차면 광고 없이 별로 자동 전환됩니다." },
-      { key: "dew_recover_minutes", label: "못 받은 이슬 되찾기", unit: "분", help: "가득 차서 못 받은 이슬은 이 시간 안에 전환하면 이어서 적립됩니다." },
-      { key: "task_create_dew", label: "할 일 생성", unit: "이슬", help: "직접 만든 할 일에 줍니다. PLUS 는 연동으로 자동 생성된 오늘 할 일에도 줍니다." },
-      { key: "task_complete_dew", label: "할 일 완료", unit: "이슬" },
-      { key: "bonus_on_time_dew", label: "제시간 보너스", unit: "이슬" },
-      { key: "bonus_on_time_grace_minutes", label: "제시간 유예", unit: "분", help: "종료 시각 뒤 이 시간까지 완료하면 인정합니다." },
-      { key: "bonus_focus_dew", label: "집중 보너스", unit: "이슬" },
-      { key: "bonus_habit_dew", label: "습관 보너스", unit: "이슬" },
-      { key: "dew_plus_multiplier", label: "이슬 PLUS 배율", unit: "배" },
+      { key: "day_star_max_free", label: "하루 최대 — FREE · LITE", unit: "별" },
+      { key: "day_star_max_plus", label: "하루 최대 — PLUS", unit: "별" },
+      { key: "day_check_out_min_star", label: "체크아웃 최소", unit: "별", help: "게이지가 낮아도 체크아웃을 마치면 줍니다." },
+      { key: "day_missed_percent", label: "체크아웃하지 않은 날 지급률", unit: "%", help: "다음 날 앱에 들어올 때 이 비율만 줍니다(내림)." },
+      { key: "day_missed_lookback_days", label: "지난 날 정산 기한", unit: "일", help: "이보다 오래된 날은 주지 않습니다." },
     ],
   },
   {
-    title: "이슬 → 별 전환",
+    title: "게이지 단계 (0~100)",
     fields: [
-      { key: "convert_dew_per_star", label: "별 1개로 전환하는 이슬", unit: "이슬" },
-      { key: "convert_daily_stars_free", label: "하루 전환 한도 — FREE · LITE", unit: "별" },
-      {
-        key: "convert_daily_stars_plus",
-        label: "하루 전환 한도 — PLUS",
-        unit: "별",
-      },
-      {
-        key: "convert_ad_required",
-        label: "전환할 때 광고 시청",
-        help: "FREE · LITE 에만 적용됩니다. 광고 장애 때 끄면 광고 없이 전환할 수 있습니다.",
-      },
-      {
-        key: "convert_ad_units",
-        label: "전환 광고 단위",
-        help: "iOS · Android 의 전용 보상형 광고 단위를 둘 다 넣으세요. 운세용 단위를 넣으면 운세 열람권 지급이 멈춥니다.",
-      },
+      { key: "gauge_start", label: "아침 시작점", unit: "점", help: "하루를 여기서 시작합니다. 별은 이 위로 올라간 만큼 줍니다." },
+      { key: "gauge_drop", label: "최대 내림폭", unit: "점", help: "시간대를 아무리 많이 놓쳐도 이만큼만 내려갑니다." },
+      { key: "gauge_good_from", label: "좋음", unit: "점부터", help: "이 아래는 괜찮음입니다. 시작점보다 높을 수 없습니다." },
+      { key: "gauge_great_from", label: "아주 좋음", unit: "점부터" },
+      { key: "day_full_score", label: "최고", unit: "점부터", help: "여기서부터 하루 최대 별을 줍니다." },
+      { key: "progress_on_time_grace_minutes", label: "시간대 유예", unit: "분", help: "정해 둔 시간대가 끝나고 이 시간까지는 놓친 것으로 치지 않습니다." },
     ],
   },
   {
-    title: "별 (Star)",
+    title: "게이지를 올리는 네 차원",
+    fields: [
+      { key: "progress_weight_intent", label: "의도 비중", help: "체크인, 실행 전 계획, 중요한 일 지정. 의도 · 실행 · 조율은 서로의 비율만 의미가 있습니다." },
+      { key: "progress_weight_execution", label: "실행 비중", help: "끝낸 일의 중요도 · 길이로 가중한 양." },
+      { key: "progress_weight_harmony", label: "조율 비중", help: "계획을 끝냈거나 미뤄서 정리한 비율." },
+      { key: "progress_focus_bonus", label: "몰입 최대 가점", unit: "점", help: "제시간 · 집중 시간 · 습관. 쓰지 않아도 최고에 닿을 수 있습니다." },
+      { key: "progress_target_tasks", label: "하루 목표량", unit: "개", help: "보통 크기의 할 일 몇 개를 충분히 해낸 하루로 볼지. 올리면 게이지가 천천히 찹니다." },
+    ],
+  },
+  {
+    title: "그 밖의 별",
     fields: [
       { key: "check_in_star", label: "체크인", unit: "별" },
-      { key: "check_out_star", label: "체크아웃 기본", unit: "별" },
-      { key: "check_out_quality_stars", label: "회고 평가 추가 (낮음 · 보통 · 높음)", unit: "별" },
-      { key: "check_out_review_max_attempts", label: "체크아웃당 회고 평가 횟수", unit: "회", help: "회고를 고쳐 다시 평가하는 것도 셉니다." },
       { key: "calendar_connect_star", label: "캘린더 최초 연동", unit: "별" },
       { key: "star_plus_multiplier", label: "별 PLUS 배율", unit: "배" },
       { key: "onboarding_star", label: "온보딩", unit: "별" },
@@ -79,12 +70,9 @@ const GROUPS: { title: string; fields: Field[] }[] = [
   {
     title: "Streak",
     fields: [
-      { key: "streak_milestones", label: "마일스톤 보상", unit: "별" },
+      { key: "streak_milestones", label: "마일스톤 보상", unit: "별", help: "그날을 정산할 때 함께 줍니다." },
       { key: "streak_plus_multiplier", label: "Streak PLUS 배율", unit: "배" },
       { key: "streak_cycle_days", label: "반복 주기", unit: "일" },
-      { key: "streak_window_days", label: "지급 한도 기간", unit: "일" },
-      { key: "streak_window_cap_free", label: "기간 한도 — FREE · LITE", unit: "별" },
-      { key: "streak_window_cap_plus", label: "기간 한도 — PLUS", unit: "별" },
     ],
   },
 ];
@@ -94,8 +82,6 @@ const LABELS = Object.fromEntries(GROUPS.flatMap((g) => g.fields.map((f) => [f.k
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function display(value: RewardSettingValue): string {
-  if (typeof value === "boolean") return value ? "켜짐" : "꺼짐";
-  if (Array.isArray(value)) return value.length ? value.join(", ") : "없음";
   if (typeof value === "object") {
     return Object.entries(value).map(([day, star]) => `${day}일 ${star}`).join(", ");
   }
@@ -141,9 +127,6 @@ export default function RewardSettingsTab() {
     });
 
   const changedKeys = Object.keys(draft);
-  const adUnits = data.values.convert_ad_units;
-  const missingAdUnits =
-    data.values.convert_ad_required === true && Array.isArray(adUnits) && adUnits.length === 0;
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: "100%", maxWidth: 820 }}>
@@ -153,14 +136,6 @@ export default function RewardSettingsTab() {
         title={data.enabled ? "리워드가 켜져 있습니다" : "리워드가 꺼져 있습니다"}
         description="전체 스위치는 서버 환경변수 REWARD_ENABLED 로 정합니다. 여기서는 바꿀 수 없습니다."
       />
-      {missingAdUnits && (
-        <Alert
-          type="warning"
-          showIcon
-          title="전환 광고 단위가 없습니다"
-          description="등록하기 전에는 FREE · LITE 유저가 이슬을 별로 전환할 수 없습니다."
-        />
-      )}
       {GROUPS.map((group) => (
         <Card key={group.title} title={group.title} size="small">
           {group.fields
@@ -213,7 +188,7 @@ export default function RewardSettingsTab() {
         onOk={() => save.mutate(draft)}
         onCancel={() => setConfirming(false)}
       >
-        <p>저장하면 다음 적립부터 바로 적용됩니다. 이미 지급한 재화는 바뀌지 않습니다.</p>
+        <p>저장하면 다음 활동부터 바로 적용됩니다. 이미 정산한 날의 게이지와 지급한 별은 바뀌지 않습니다.</p>
         <ul>
           {changedKeys.map((key) => (
             <li key={key}>
@@ -235,9 +210,6 @@ function ValueInput({
   value: RewardSettingValue;
   onChange: (value: RewardSettingValue) => void;
 }) {
-  if (typeof value === "boolean") {
-    return <Switch id={field.key} checked={value} onChange={onChange} />;
-  }
   if (typeof value === "number") {
     return (
       <InputNumber
@@ -261,42 +233,19 @@ function ValueInput({
       />
     );
   }
-  if (field.key === "convert_ad_units") {
-    return (
-      <Select
-        id={field.key}
-        mode="tags"
-        open={false}
-        suffixIcon={null}
-        value={value as string[]}
-        tokenSeparators={[",", " "]}
-        placeholder="ca-app-pub-…/1234567890"
-        style={{ width: "100%" }}
-        onChange={(units: string[]) => onChange(units.map((u) => u.trim()).filter(Boolean))}
-      />
-    );
-  }
-  // 회고 추가 별(점수 순 배열)과 Streak 마일스톤(일차 → 별). 항목 수는 바꾸지 않고 값만 고친다.
-  const entries = Object.entries(value as Record<string, number>);
+  // Streak 마일스톤(일차 → 별). 항목 수는 바꾸지 않고 값만 고친다.
   return (
     <Space wrap>
-      {entries.map(([k, star]) => (
+      {Object.entries(value).map(([day, star]) => (
         <InputNumber
-          key={k}
+          key={day}
           min={0}
           precision={0}
           value={star}
-          prefix={Array.isArray(value) ? undefined : `${k}일`}
-          aria-label={`${field.label} ${Array.isArray(value) ? `${Number(k) + 1}번째` : `${k}일`}`}
-          style={{ width: Array.isArray(value) ? 80 : 120 }}
-          onChange={(v) => {
-            if (v === null) return;
-            onChange(
-              Array.isArray(value)
-                ? (value as number[]).map((old, i) => (String(i) === k ? v : old))
-                : { ...(value as Record<string, number>), [k]: v },
-            );
-          }}
+          prefix={`${day}일`}
+          aria-label={`${field.label} ${day}일`}
+          style={{ width: 120 }}
+          onChange={(v) => v !== null && onChange({ ...value, [day]: v })}
         />
       ))}
     </Space>

@@ -1,26 +1,24 @@
 import dayjs from "dayjs";
 
 export const REASON_LABELS: Record<string, string> = {
-  task_create: "할 일 직접 생성",
-  task_import: "연동 할 일 자동 생성",
-  task_complete: "할 일 완료",
-  bonus_on_time: "제시간 보너스",
-  bonus_focus: "집중 보너스",
-  bonus_habit: "습관 보너스",
-  dew_recovered: "못 받은 이슬 되찾기",
   onboarding: "온보딩",
   onboarding_plus_delta: "온보딩 구독 차액",
   check_in: "체크인",
-  check_out: "체크아웃",
-  check_out_quality: "회고 평가 추가",
+  check_out: "체크아웃 (하루 게이지)",
+  day_missed: "체크아웃하지 않은 날",
   calendar_connect: "캘린더 최초 연동",
   streak_milestone: "Streak 마일스톤",
-  convert: "이슬 → 별 전환",
+  convert: "이슬 전환 (옛 정책)",
 };
 
 export const reasonLabel = (reason: string) => REASON_LABELS[reason] ?? reason;
 
-export const currencyLabel = (currency: string) => (currency === "dew" ? "이슬" : "별");
+export const DIMENSIONS = [
+  { key: "intent", label: "의도" },
+  { key: "execution", label: "실행" },
+  { key: "focus", label: "몰입" },
+  { key: "harmony", label: "조율" },
+] as const;
 
 export const formatTime = (iso: string | null) =>
   iso ? dayjs(iso).format("YYYY-MM-DD HH:mm") : "-";

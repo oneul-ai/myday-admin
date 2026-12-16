@@ -37,18 +37,12 @@ export interface RewardUser {
     dew_balance: number;
     star_balance: number;
     dew_capa: number;
-    last_converted_on: string | null;
+    /** 오늘(유저 현지) 전환으로 얻은 별과 하루 한도. */
+    converted_today: number;
+    daily_convert_limit: number;
     activated_at: string;
   } | null;
   plan: string;
-  boosts: {
-    id: number;
-    amount: number;
-    ad_unit: string | null;
-    granted_at: string;
-    expires_at: string;
-    active: boolean;
-  }[];
   /** 원장 합계와 지갑 잔액의 대조. matches 가 false 면 잔액이 깨진 것이다. */
   ledger: { dew_sum: number; star_sum: number; matches: boolean };
 }

@@ -5,6 +5,7 @@ export const REASON_LABELS: Record<string, string> = {
   onboarding_plus_delta: "온보딩 구독 차액",
   check_in: "체크인",
   check_out: "체크아웃 (하루 게이지)",
+  check_out_review: "체크아웃 회고 평가",
   day_missed: "체크아웃하지 않은 날",
   calendar_connect: "캘린더 최초 연동",
   streak_milestone: "Streak 마일스톤",

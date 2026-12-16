@@ -55,6 +55,8 @@ export interface RewardDay extends RewardDimensions {
   settled_at: string | null;
   settled_by: "check_out" | "missed" | null;
   settled_score: number | null;
+  review_score: number | null;
+  review_star: number | null;
   star: number | null;
 }
 

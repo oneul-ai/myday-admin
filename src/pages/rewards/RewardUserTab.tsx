@@ -108,7 +108,9 @@ function UserReward({ uid }: { uid: string }) {
                 v === null ? "-" : v === "check_out" ? "체크아웃" : "다음 진입",
             },
             { title: "정산 때 게이지", dataIndex: "settled_score", align: "right", render: (v: number | null) => v ?? "-" },
-            { title: "별", dataIndex: "star", align: "right", render: (v: number | null) => v ?? "-" },
+            { title: "게이지 별", dataIndex: "star", align: "right", render: (v: number | null) => v ?? "-" },
+            { title: "회고 점수", dataIndex: "review_score", align: "right", render: (v: number | null) => v ?? "-" },
+            { title: "회고 별", dataIndex: "review_star", align: "right", render: (v: number | null) => v ?? "-" },
             { title: "정산 시각", dataIndex: "settled_at", render: formatTime },
           ]}
         />

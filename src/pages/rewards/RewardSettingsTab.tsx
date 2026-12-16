@@ -35,6 +35,15 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     ],
   },
   {
+    title: "체크아웃 회고로 받는 별",
+    fields: [
+      { key: "check_out_review_brief_star", label: "짧거나 막연한 회고", unit: "별", help: "게이지 별에 더해 줍니다. 쓰지 않았거나 내용이 없으면 0입니다." },
+      { key: "check_out_review_detailed_star", label: "구체적인 회고", unit: "별", help: "구체적인 일과 그에 대한 생각이 함께 있을 때." },
+      { key: "check_out_review_plus_multiplier", label: "회고 PLUS 배율", unit: "배" },
+      { key: "check_out_review_max_attempts", label: "하루 평가 횟수", unit: "회", help: "회고를 고칠 때마다 AI가 다시 평가하는 상한입니다. 0이면 평가하지 않습니다." },
+    ],
+  },
+  {
     title: "게이지 단계 (0~100)",
     fields: [
       { key: "gauge_start", label: "아침 시작점", unit: "점", help: "하루를 여기서 시작합니다. 별은 이 위로 올라간 만큼 줍니다." },

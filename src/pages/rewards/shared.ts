@@ -5,6 +5,7 @@ export const REASON_LABELS: Record<string, string> = {
   bonus_on_time: "제시간 보너스",
   bonus_focus: "집중 보너스",
   bonus_habit: "습관 보너스",
+  dew_recovered: "못 받은 이슬 되찾기",
   onboarding: "온보딩",
   onboarding_plus_delta: "온보딩 구독 차액",
   check_in: "체크인",

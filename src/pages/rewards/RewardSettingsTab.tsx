@@ -19,33 +19,45 @@ interface Field {
 
 const GROUPS: { title: string; fields: Field[] }[] = [
   {
-    title: "적용 대상 · 광고 Capa 확장",
+    title: "적용 대상",
     fields: [
       { key: "min_app_version", label: "최소 앱 버전", help: "이 버전 이상의 앱이 접속해야 지갑이 생기고 적립이 시작됩니다." },
-      { key: "capa_boost_enabled", label: "광고 Capa 확장", help: "긴급 차단용입니다. 끄면 앱에서 확장 버튼이 사라집니다." },
-      {
-        key: "capa_boost_ad_units",
-        label: "Capa 확장 광고 단위",
-        help: "iOS · Android 의 전용 보상형 광고 단위를 둘 다 넣으세요. 운세용 단위를 넣으면 운세 열람권 지급이 멈춥니다.",
-      },
-      { key: "capa_boost_amount", label: "광고 1회 확장량", unit: "이슬" },
-      { key: "capa_boost_hours", label: "확장 유지 시간", unit: "시간" },
-      { key: "capa_boost_max_count", label: "동시 확장 횟수", unit: "회" },
-      { key: "capa_boost_max_capa", label: "확장 포함 최대 Capa", unit: "이슬" },
     ],
   },
   {
     title: "이슬 (Dew)",
     fields: [
-      { key: "capa_free", label: "기본 Capa — FREE · LITE", unit: "이슬" },
-      { key: "capa_plus", label: "기본 Capa — PLUS", unit: "이슬" },
+      { key: "capa_free", label: "보유 한도(Capa) — FREE · LITE", unit: "이슬", help: "가득 차면 별로 바꾸기 전까지 적립이 멈춥니다." },
+      { key: "capa_plus", label: "보유 한도(Capa) — PLUS", unit: "이슬", help: "가득 차면 광고 없이 별로 자동 전환됩니다." },
+      { key: "dew_recover_minutes", label: "못 받은 이슬 되찾기", unit: "분", help: "가득 차서 못 받은 이슬은 이 시간 안에 전환하면 이어서 적립됩니다." },
       { key: "task_complete_dew", label: "할 일 완료", unit: "이슬" },
       { key: "bonus_on_time_dew", label: "제시간 보너스", unit: "이슬" },
       { key: "bonus_on_time_grace_minutes", label: "제시간 유예", unit: "분", help: "종료 시각 뒤 이 시간까지 완료하면 인정합니다." },
       { key: "bonus_focus_dew", label: "집중 보너스", unit: "이슬" },
       { key: "bonus_habit_dew", label: "습관 보너스", unit: "이슬" },
       { key: "dew_plus_multiplier", label: "이슬 PLUS 배율", unit: "배" },
+    ],
+  },
+  {
+    title: "이슬 → 별 전환",
+    fields: [
       { key: "convert_dew_per_star", label: "별 1개로 전환하는 이슬", unit: "이슬" },
+      { key: "convert_daily_stars_free", label: "하루 전환 한도 — FREE · LITE", unit: "별" },
+      {
+        key: "convert_daily_stars_plus",
+        label: "하루 전환 한도 — PLUS",
+        unit: "별",
+      },
+      {
+        key: "convert_ad_required",
+        label: "전환할 때 광고 시청",
+        help: "FREE · LITE 에만 적용됩니다. 광고 장애 때 끄면 광고 없이 전환할 수 있습니다.",
+      },
+      {
+        key: "convert_ad_units",
+        label: "전환 광고 단위",
+        help: "iOS · Android 의 전용 보상형 광고 단위를 둘 다 넣으세요. 운세용 단위를 넣으면 운세 열람권 지급이 멈춥니다.",
+      },
     ],
   },
   {
@@ -128,9 +140,9 @@ export default function RewardSettingsTab() {
     });
 
   const changedKeys = Object.keys(draft);
-  const adUnits = data.values.capa_boost_ad_units;
+  const adUnits = data.values.convert_ad_units;
   const missingAdUnits =
-    data.values.capa_boost_enabled === true && Array.isArray(adUnits) && adUnits.length === 0;
+    data.values.convert_ad_required === true && Array.isArray(adUnits) && adUnits.length === 0;
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: "100%", maxWidth: 820 }}>
@@ -144,8 +156,8 @@ export default function RewardSettingsTab() {
         <Alert
           type="warning"
           showIcon
-          title="Capa 확장 광고 단위가 없습니다"
-          description="등록하기 전에는 앱에 확장 버튼이 나오지 않습니다."
+          title="전환 광고 단위가 없습니다"
+          description="등록하기 전에는 FREE · LITE 유저가 이슬을 별로 전환할 수 없습니다."
         />
       )}
       {GROUPS.map((group) => (
@@ -248,7 +260,7 @@ function ValueInput({
       />
     );
   }
-  if (field.key === "capa_boost_ad_units") {
+  if (field.key === "convert_ad_units") {
     return (
       <Select
         id={field.key}

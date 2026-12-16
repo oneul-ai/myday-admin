@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Card, Descriptions, Empty, Input, Radio, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Empty, Input, Radio, Space, Table, Typography } from "antd";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -72,7 +72,9 @@ function UserReward({ uid }: { uid: string }) {
             </Descriptions.Item>
             <Descriptions.Item label="별">{wallet.star_balance}</Descriptions.Item>
             <Descriptions.Item label="플랜">{user.data?.plan.toUpperCase()}</Descriptions.Item>
-            <Descriptions.Item label="마지막 전환일">{wallet.last_converted_on ?? "-"}</Descriptions.Item>
+            <Descriptions.Item label="오늘 전환한 별">
+              {wallet.converted_today} / {wallet.daily_convert_limit}
+            </Descriptions.Item>
             <Descriptions.Item label="시작 시각">{formatTime(wallet.activated_at)}</Descriptions.Item>
           </Descriptions>
         ) : (
@@ -81,27 +83,6 @@ function UserReward({ uid }: { uid: string }) {
           </Typography.Text>
         )}
       </Card>
-      {!!user.data?.boosts.length && (
-        <Card title="광고 Capa 확장">
-          <Table
-            rowKey="id"
-            size="small"
-            dataSource={user.data.boosts}
-            pagination={{ pageSize: 10, hideOnSinglePage: true }}
-            columns={[
-              { title: "지급", dataIndex: "granted_at", render: formatTime },
-              { title: "만료", dataIndex: "expires_at", render: formatTime },
-              { title: "확장량", dataIndex: "amount", render: (v: number) => `+${v}` },
-              { title: "광고 단위", dataIndex: "ad_unit", render: (v: string | null) => v ?? "-" },
-              {
-                title: "상태",
-                dataIndex: "active",
-                render: (v: boolean) => (v ? <Tag color="green">유효</Tag> : <Tag>만료</Tag>),
-              },
-            ]}
-          />
-        </Card>
-      )}
       <Card
         title="적립 · 전환 내역"
         extra={

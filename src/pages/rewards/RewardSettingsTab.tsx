@@ -36,6 +36,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     title: "체크아웃으로 더 받는 별",
     fields: [
       { key: "check_out_multiplier", label: "체크아웃 배수", unit: "배", help: "체크아웃을 마치면 게이지 별과 회고 별의 합을 이 배수로 줍니다. 1이면 늘리지 않습니다." },
+      { key: "check_out_min_star", label: "체크아웃 최소 별", unit: "별", help: "게이지 별과 회고 별이 모두 0일 때 체크아웃하면 줍니다. 배수를 곱하지 않고 PLUS는 별 PLUS 배율을 곱합니다. 0이면 주지 않습니다." },
       { key: "check_out_review_brief_star", label: "짧거나 막연한 회고", unit: "별", help: "배수를 곱하기 전의 수량입니다. 쓰지 않았거나 내용이 없으면 0입니다." },
       { key: "check_out_review_detailed_star", label: "구체적인 회고", unit: "별", help: "구체적인 일과 그에 대한 생각이 함께 있을 때." },
       { key: "check_out_review_plus_multiplier", label: "회고 PLUS 배율", unit: "배" },

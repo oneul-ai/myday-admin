@@ -29,15 +29,14 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     fields: [
       { key: "day_star_max_free", label: "하루 최대 — FREE · LITE", unit: "별" },
       { key: "day_star_max_plus", label: "하루 최대 — PLUS", unit: "별" },
-      { key: "day_check_out_min_star", label: "체크아웃 최소", unit: "별", help: "게이지가 낮아도 체크아웃을 마치면 줍니다." },
-      { key: "day_missed_percent", label: "체크아웃하지 않은 날 지급률", unit: "%", help: "다음 날 앱에 들어올 때 이 비율만 줍니다(내림)." },
-      { key: "day_missed_lookback_days", label: "지난 날 정산 기한", unit: "일", help: "이보다 오래된 날은 주지 않습니다." },
+      { key: "day_missed_lookback_days", label: "지난 날 정산 기한", unit: "일", help: "체크아웃하지 않은 날의 게이지 별은 다음에 앱에 들어올 때 그대로 줍니다. 이보다 오래된 날은 주지 않습니다." },
     ],
   },
   {
-    title: "체크아웃 회고로 받는 별",
+    title: "체크아웃으로 더 받는 별",
     fields: [
-      { key: "check_out_review_brief_star", label: "짧거나 막연한 회고", unit: "별", help: "게이지 별에 더해 줍니다. 쓰지 않았거나 내용이 없으면 0입니다." },
+      { key: "check_out_multiplier", label: "체크아웃 배수", unit: "배", help: "체크아웃을 마치면 게이지 별과 회고 별의 합을 이 배수로 줍니다. 1이면 늘리지 않습니다." },
+      { key: "check_out_review_brief_star", label: "짧거나 막연한 회고", unit: "별", help: "배수를 곱하기 전의 수량입니다. 쓰지 않았거나 내용이 없으면 0입니다." },
       { key: "check_out_review_detailed_star", label: "구체적인 회고", unit: "별", help: "구체적인 일과 그에 대한 생각이 함께 있을 때." },
       { key: "check_out_review_plus_multiplier", label: "회고 PLUS 배율", unit: "배" },
       { key: "check_out_review_max_attempts", label: "하루 평가 횟수", unit: "회", help: "회고를 고칠 때마다 AI가 다시 평가하는 상한입니다. 0이면 평가하지 않습니다." },

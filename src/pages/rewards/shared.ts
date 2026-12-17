@@ -6,6 +6,7 @@ export const REASON_LABELS: Record<string, string> = {
   check_in: "체크인",
   check_out: "하루 게이지 (체크아웃함)",
   check_out_bonus: "체크아웃 배수로 늘어난 몫",
+  check_out_min: "체크아웃 최소 별",
   check_out_review: "체크아웃 회고 평가",
   day_missed: "하루 게이지 (체크아웃 안 함)",
   calendar_connect: "캘린더 최초 연동",

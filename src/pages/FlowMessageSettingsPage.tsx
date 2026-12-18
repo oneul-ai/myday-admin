@@ -26,6 +26,12 @@ const SWITCHES: { key: Key; label: string; description: string }[] = [
       "끄면 메시지를 새로 만들지 않고, 앱 인사말은 이전 방식으로 돌아갑니다. 이미 만든 그날의 카드 문구는 그대로 나갑니다.",
   },
   {
+    key: "check_out_enabled",
+    label: "체크아웃 카드",
+    description:
+      "켜면 체크아웃 카드도 유저마다 만듭니다. 오늘 한 일이 있는 유저만 AI 문구를 받고, 나머지는 지금의 기본 문구가 그대로 나갑니다. 기능 사용이 꺼져 있으면 만들지 않습니다.",
+  },
+  {
     key: "llm_enabled",
     label: "AI 문구",
     description: "끄면 모든 유저가 기본 메시지를 받습니다.",

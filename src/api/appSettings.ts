@@ -28,6 +28,7 @@ export interface FlowMessageSettings {
   app_wait_seconds: number;
   llm_concurrency: number;
   prepare_ahead_minutes: number;
+  check_out_enabled: boolean;
 }
 
 export async function getFlowMessageSettings() {

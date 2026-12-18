@@ -19,6 +19,7 @@ import FeedbacksPage from "./pages/FeedbacksPage";
 import HourlyMetricsPage from "./pages/HourlyMetricsPage";
 import AdminsPage from "./pages/AdminsPage";
 import AdSettingsPage from "./pages/AdSettingsPage";
+import FlowMessageSettingsPage from "./pages/FlowMessageSettingsPage";
 import AppLinksPage from "./pages/AppLinksPage";
 import AppVersionPolicyPage from "./pages/AppVersionPolicyPage";
 import RemoteConfigPage from "./pages/RemoteConfigPage";
@@ -115,6 +116,10 @@ export default function App() {
                   />
                   <Route path="/feedbacks" element={<FeedbacksPage />} />
                   <Route path="/ad-settings" element={<AdSettingsPage />} />
+                  <Route
+                    path="/flow-message-settings"
+                    element={<FlowMessageSettingsPage />}
+                  />
                   <Route
                     path="/marketing-in-app"
                     element={<MarketingInAppListPage />}

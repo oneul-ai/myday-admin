@@ -17,6 +17,36 @@ export async function updateAdSettings(body: Partial<AdSettings>) {
   return data;
 }
 
+/** 체크인 카드 · 앱 첫 화면 인사말을 유저마다 미리 만드는 기능의 설정 (API docs/flow-messages.md). */
+export interface FlowMessageSettings {
+  enabled: boolean;
+  llm_enabled: boolean;
+  llm_reason_required: boolean;
+  card_details: boolean;
+  active_days: number;
+  done_min: number;
+  app_wait_seconds: number;
+  llm_concurrency: number;
+  prepare_ahead_minutes: number;
+}
+
+export async function getFlowMessageSettings() {
+  const { data } = await client.get<FlowMessageSettings>(
+    "/app-settings/flow-messages",
+  );
+  return data;
+}
+
+export async function updateFlowMessageSettings(
+  body: Partial<FlowMessageSettings>,
+) {
+  const { data } = await client.put<FlowMessageSettings>(
+    "/app-settings/flow-messages",
+    body,
+  );
+  return data;
+}
+
 /** 언어별 오버라이드 — 항목이 있으면 이미지·랜딩이 통째로 적용된다 (기본값과 섞지 않음). */
 export interface MarketingInAppLocalization {
   image_url: string;

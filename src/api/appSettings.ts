@@ -29,6 +29,7 @@ export interface FlowMessageSettings {
   llm_concurrency: number;
   prepare_ahead_minutes: number;
   check_out_enabled: boolean;
+  prompt_cache: boolean;
 }
 
 export async function getFlowMessageSettings() {

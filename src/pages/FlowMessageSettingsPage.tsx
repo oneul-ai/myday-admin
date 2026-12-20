@@ -48,6 +48,12 @@ const SWITCHES: { key: Key; label: string; description: string }[] = [
     description:
       "켜면 카드에 이름(사흘에 한 번)과 할 일 하나를 넓힌 한 단어로 씁니다. 끄면 카드는 요일, 기념일 같은 사실만 씁니다.",
   },
+  {
+    key: "prompt_cache",
+    label: "프롬프트 캐시",
+    description:
+      "켜면 AI 에 매번 보내는 지침을 캐시에 올려 두고 써서 입력 비용을 줄입니다. 캐시를 쓸 수 없을 때는 자동으로 원래 방식으로 부릅니다. 문구가 이상해지면 끕니다.",
+  },
 ];
 
 // 범위는 API 의 _FLOW_MESSAGE_RANGES 와 같아야 한다 — 벗어나면 서버가 400 으로 거절한다.

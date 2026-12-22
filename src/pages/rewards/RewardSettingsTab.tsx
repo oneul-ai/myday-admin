@@ -73,7 +73,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { key: "onboarding_star", label: "온보딩", unit: "별" },
       { key: "onboarding_plus_multiplier", label: "온보딩 PLUS 배율", unit: "배" },
       { key: "onboarding_plus_window_hours", label: "온보딩 차액 지급 기한", unit: "시간", help: "앱의 별 안내와 페이월 카운트다운도 이 시간을 따릅니다." },
-      { key: "star_expires_days", label: "별 유효기간", unit: "일", help: "이미 지급한 별의 만료일은 바뀌지 않습니다." },
+      { key: "star_expires_months", label: "별 유효기간", unit: "개월", help: "받은 달부터 이 개월 수가 되는 달의 말일(한국 시간)에 사라집니다. 이미 지급한 별의 만료일은 바뀌지 않습니다." },
     ],
   },
   {

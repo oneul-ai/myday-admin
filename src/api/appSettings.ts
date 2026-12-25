@@ -5,6 +5,7 @@ export interface AdSettings {
   tab_bar: boolean;
   performance_tab: boolean;
   focus_tab: boolean;
+  checkout_interstitial: boolean;
 }
 
 export async function getAdSettings() {

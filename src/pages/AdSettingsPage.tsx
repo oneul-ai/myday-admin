@@ -27,6 +27,12 @@ const BANNERS: { key: keyof AdSettings; label: string; description: string }[] =
     label: "집중 탭",
     description: "집중 탭 배너 노출 (/awake 응답 ad.focus_tab)",
   },
+  {
+    key: "checkout_interstitial",
+    label: "체크아웃 완료 전면 광고",
+    description:
+      "체크아웃을 마친 뒤 하루 한 번 전면 광고 노출 (/awake 응답 ad.checkout_interstitial)",
+  },
 ];
 
 export default function AdSettingsPage() {

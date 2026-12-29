@@ -71,15 +71,15 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { key: "calendar_connect_star", label: "캘린더 최초 연동", unit: "별", help: "0이면 주지 않습니다. 추가 보상 미션으로 옮길 예정이라 지금은 주지 않으며, 앱에도 안내하지 않습니다." },
       { key: "star_plus_multiplier", label: "별 PLUS 배율", unit: "배" },
       { key: "onboarding_star", label: "온보딩", unit: "별" },
-      { key: "onboarding_plus_multiplier", label: "온보딩 PLUS 배율", unit: "배" },
-      { key: "onboarding_plus_window_hours", label: "온보딩 차액 지급 기한", unit: "시간", help: "앱의 별 안내와 페이월 카운트다운도 이 시간을 따릅니다." },
+      { key: "onboarding_plus_multiplier", label: "온보딩 PLUS 배율", unit: "배", help: "처음부터 PLUS면 이만큼 곱해 주고, FREE · LITE로 받은 뒤 기한 안에 PLUS를 시작하면 곱한 양 전체를 더 줍니다." },
+      { key: "onboarding_plus_window_hours", label: "온보딩 PLUS 추가 별 기한", unit: "시간", help: "앱의 별 안내와 페이월 카운트다운도 이 시간을 따릅니다." },
       { key: "star_expires_months", label: "별 유효기간", unit: "개월", help: "받은 달부터 이 개월 수가 되는 달의 말일(한국 시간)에 사라집니다. 이미 지급한 별의 만료일은 바뀌지 않습니다." },
     ],
   },
   {
     title: "Streak",
     fields: [
-      { key: "streak_milestones", label: "마일스톤 보상", unit: "별", help: "그날을 정산할 때 함께 줍니다." },
+      { key: "streak_milestones", label: "마일스톤 보상", unit: "별", help: "그날 첫 할 일을 완료할 때 줍니다. 그때 주지 못한 날은 정산할 때 채웁니다." },
       { key: "streak_plus_multiplier", label: "Streak PLUS 배율", unit: "배" },
       { key: "streak_cycle_days", label: "반복 주기", unit: "일" },
     ],

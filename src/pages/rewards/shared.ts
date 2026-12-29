@@ -2,7 +2,7 @@ import dayjs from "dayjs";
 
 export const REASON_LABELS: Record<string, string> = {
   onboarding: "온보딩",
-  onboarding_plus_delta: "온보딩 구독 차액",
+  onboarding_plus_delta: "온보딩 PLUS 추가 별",
   check_in: "체크인",
   check_out: "하루 게이지 (체크아웃함)",
   check_out_bonus: "체크아웃 배수로 늘어난 몫",

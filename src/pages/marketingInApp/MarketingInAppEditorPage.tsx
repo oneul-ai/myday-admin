@@ -26,7 +26,7 @@ import {
 } from "../../api/appSettings";
 import { OVERRIDE_LOCALES } from "../../constants/locales";
 
-// Form 에서는 ends_at 을 DatePicker 값(Dayjs)으로 다루고, 저장/조회 시
+// Form 에서는 ends_at · joined_before 를 DatePicker 값(Dayjs)으로 다루고, 저장/조회 시
 // 서버 포맷(ISO 8601, offset 포함)과 상호 변환한다. localizations 는 폼에서
 // 모든 locale 필드를 노출하므로 빈 문자열이 섞인 partial 형태가 된다 —
 // 저장 시 image_url 이 채워진 항목만 서버 포맷으로 걸러 보낸다.
@@ -34,10 +34,11 @@ import { OVERRIDE_LOCALES } from "../../constants/locales";
 // 폼에서만 입력받는다.
 type CampaignFormValues = Omit<
   MarketingCampaign,
-  "id" | "ends_at" | "localizations"
+  "id" | "ends_at" | "joined_before" | "localizations"
 > & {
   id?: string;
   ends_at: Dayjs | null;
+  joined_before: Dayjs | null;
   localizations: Record<
     string,
     { image_url?: string | null; landing_url?: string | null } | undefined
@@ -203,6 +204,9 @@ function CampaignForm({
         min_app_version: values.min_app_version || null,
         max_app_version: values.max_app_version || null,
         ends_at: values.ends_at ? values.ends_at.format() : null,
+        joined_before: values.joined_before
+          ? values.joined_before.format()
+          : null,
       },
     });
   };
@@ -225,18 +229,26 @@ function CampaignForm({
               ...campaign,
               localizations: campaign.localizations ?? {},
               ends_at: campaign.ends_at ? dayjs(campaign.ends_at) : null,
+              joined_before: campaign.joined_before
+                ? dayjs(campaign.joined_before)
+                : null,
             }
-          : { enabled: false, localizations: {}, ends_at: null }
+          : {
+              enabled: false,
+              localizations: {},
+              ends_at: null,
+              joined_before: null,
+            }
       }
     >
       {!campaign && (
         <Form.Item
           name="id"
           label="캠페인 ID"
-          extra="클라이언트가 노출/닫음 이력을 구분하는 식별자. 언어와 무관하게 하나이며, 새 캠페인마다 바꿔주세요 (예: 2026-08-event). 저장 후에는 수정할 수 없습니다."
+          extra="클라이언트가 노출/닫음 이력을 구분하는 식별자. 언어와 무관하게 하나이며, 새 캠페인마다 바꿔주세요 (예: 2026-08-event). 본 기록이 계정에 남아, 지웠다가 같은 ID 로 다시 만들어도 이미 본 유저에게는 노출되지 않습니다. 저장 후에는 수정할 수 없습니다."
           rules={[{ required: true, whitespace: true, message: "필수입니다" }]}
         >
-          <Input placeholder="2026-08-event" />
+          <Input placeholder="2026-08-event" maxLength={128} />
         </Form.Item>
       )}
       <Form.Item
@@ -319,6 +331,13 @@ function CampaignForm({
           <DatePicker showTime format="YYYY-MM-DD HH:mm" />
         </Form.Item>
       </Space>
+      <Form.Item
+        name="joined_before"
+        label="가입 일시 (이전)"
+        extra="이 시각 전에 가입한 유저에게만 노출합니다. 업데이트 안내처럼 신규 유저를 빼야 하면 새 버전의 공개 시각을 넣으세요. 로그인하지 않은 앱에는 노출되지 않습니다."
+      >
+        <DatePicker showTime format="YYYY-MM-DD HH:mm" />
+      </Form.Item>
       <Space>
         <Button
           type="primary"

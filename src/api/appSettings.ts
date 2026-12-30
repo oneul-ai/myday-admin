@@ -71,6 +71,8 @@ export interface MarketingCampaign {
   max_app_version: string | null;
   /** ISO 8601 (offset 포함). 이 시각까지만 노출. */
   ends_at: string | null;
+  /** ISO 8601 (offset 포함). 이 시각 전에 가입한 로그인 유저에게만 노출. */
+  joined_before: string | null;
 }
 
 /** 서버 응답 — 우선순위 순 캠페인 리스트. 갱신/삭제도 전체 리스트를 돌려준다. */

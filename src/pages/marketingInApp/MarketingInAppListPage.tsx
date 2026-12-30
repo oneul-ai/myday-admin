@@ -126,6 +126,11 @@ export default function MarketingInAppListPage() {
           if (row.ends_at) {
             parts.push(`~${dayjs(row.ends_at).format("YYYY-MM-DD HH:mm")}`);
           }
+          if (row.joined_before) {
+            parts.push(
+              `${dayjs(row.joined_before).format("YYYY-MM-DD HH:mm")} 전 가입`,
+            );
+          }
           return parts.length ? (
             <Space direction="vertical" size={0}>
               {parts.map((part) => (

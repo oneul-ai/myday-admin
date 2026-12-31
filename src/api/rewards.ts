@@ -79,7 +79,13 @@ export interface RewardGrant {
   id: number;
   user_uid: string;
   amount: number;
+  /** 지급한 뒤의 별 잔액. */
+  balance_after: number;
   reason: string;
+  /** 지급 당시 플랜. */
+  plan: string;
+  /** 어느 날 몫인지 (유저 현지 날짜). 지급 시각과 다를 수 있다. */
+  ref_date: string;
   created_at: string;
 }
 
@@ -125,7 +131,11 @@ export async function getRewardEntries(uid: string, params: { cursor?: number; l
 }
 
 /** 전체 유저의 별 지급 내역 (최신순). */
-export async function getRewardGrants(params: { cursor?: number; limit?: number }) {
+export async function getRewardGrants(params: {
+  cursor?: number;
+  limit?: number;
+  reason?: string;
+}) {
   const { data } = await client.get<CursorPage<RewardGrant>>("/rewards/entries", { params });
   return data;
 }

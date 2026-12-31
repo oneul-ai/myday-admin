@@ -74,6 +74,15 @@ export interface RewardEntry {
   created_at: string;
 }
 
+/** 전체 유저의 지급 내역 한 줄. 별이 0 인 행은 서버가 뺀다. */
+export interface RewardGrant {
+  id: number;
+  user_uid: string;
+  amount: number;
+  reason: string;
+  created_at: string;
+}
+
 export interface CursorPage<T> {
   items: T[];
   next_cursor: number | null;
@@ -112,5 +121,11 @@ export async function getRewardEntries(uid: string, params: { cursor?: number; l
     `/rewards/users/${encodeURIComponent(uid)}/entries`,
     { params },
   );
+  return data;
+}
+
+/** 전체 유저의 별 지급 내역 (최신순). */
+export async function getRewardGrants(params: { cursor?: number; limit?: number }) {
+  const { data } = await client.get<CursorPage<RewardGrant>>("/rewards/entries", { params });
   return data;
 }

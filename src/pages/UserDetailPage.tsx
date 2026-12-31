@@ -34,6 +34,7 @@ import {
   type UserPreferences,
   type UserNotificationSettings,
 } from "../api/users";
+import UserReward from "./rewards/UserReward";
 
 const WORK_DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
@@ -337,7 +338,14 @@ import { LOCALE_LABELS } from "../constants/locales";
 import dayjs from "dayjs";
 import { useState } from "react";
 
-const SUPER_ADMIN_ONLY_TABS = new Set(["tasks", "calendars", "schedules", "routines", "payments"]);
+const SUPER_ADMIN_ONLY_TABS = new Set([
+  "tasks",
+  "calendars",
+  "schedules",
+  "routines",
+  "payments",
+  "rewards",
+]);
 
 export default function UserDetailPage() {
   const { uid } = useParams<{ uid: string }>();
@@ -881,6 +889,11 @@ export default function UserDetailPage() {
           <GooglePlayPurchasesTable filters={{ user_uid: user.uid }} showUserColumn={false} />
         </>
       ),
+    },
+    {
+      key: "rewards",
+      label: "리워드",
+      children: uid ? <UserReward uid={uid} /> : null,
     },
     {
       key: "devices",
